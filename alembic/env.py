@@ -7,6 +7,47 @@ from app.models import Base
 from app.database import DATABASE_URL
 from alembic import context
 
+from pathlib import Path
+from dotenv import dotenv_values
+from sqlalchemy.engine import make_url
+
+from sqlalchemy import create_engine, pool
+
+def get_database_url() -> str:
+    options = context.get_x_argument(as_dictionary=True)
+    environment = options.get("env", "dev")
+
+    if environment not in ("dev", "test"):
+        raise ValueError("只允许 dev 或 test 环境")
+
+    root = Path(__file__).resolve().parent.parent
+
+    env_file = (
+        root / ".env.test"
+        if environment == "test"
+        else root / ".env"
+    )
+
+    database_url = dotenv_values(env_file).get("DATABASE_URL")
+
+    if not database_url:
+        raise RuntimeError(f"{env_file.name} 缺少 DATABASE_URL")
+
+    parsed_url = make_url(database_url)
+
+    expected_database = (
+        "studyflow_test"
+        if environment == "test"
+        else "studyflow_dev"
+    )
+
+    if parsed_url.database != expected_database:
+        raise RuntimeError(
+            f"目标数据库名称不符合 {environment} 环境要求"
+        )
+
+    return database_url
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -41,7 +82,7 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = config.get_main_option("sqlalchemy.url")
+    url = get_database_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -52,28 +93,20 @@ def run_migrations_offline() -> None:
     with context.begin_transaction():
         context.run_migrations()
 
-
 def run_migrations_online() -> None:
-    """Run migrations in 'online' mode.
-
-    In this scenario we need to create an Engine
-    and associate a connection with the context.
-
-    """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
+    connectable = create_engine(
+        get_database_url(),
         poolclass=pool.NullPool,
     )
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata
+            connection=connection,
+            target_metadata=target_metadata,
         )
 
         with context.begin_transaction():
             context.run_migrations()
-
 
 if context.is_offline_mode():
     run_migrations_offline()
