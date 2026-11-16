@@ -46,6 +46,10 @@ class TaskOut(BaseModel):
     created_at : datetime
 
 
-
+class TaskPage(BaseModel):
+    items : list[TaskOut]
+    total : int
+    skip : int
+    limit : int
 
 

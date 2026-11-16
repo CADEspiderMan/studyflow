@@ -2,9 +2,13 @@ from pathlib import Path
 
 import pytest
 from dotenv import dotenv_values
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.main import app
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,5 +47,18 @@ def db_session(test_engine):
 
     finally:
         session.close()
-        transaction.rollback
+        transaction.rollback()
         connection.close()
+
+
+@pytest.fixture
+def client(db_session):
+    def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.pop(get_db, None)

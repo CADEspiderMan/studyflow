@@ -1,7 +1,9 @@
 from sqlalchemy.orm import Session
-
+from sqlalchemy import select , func
 from app.models import Task
 from app.schemas import TaskCreate
+
+from datetime import date
 
 def create_task(
         db : Session,
@@ -14,3 +16,41 @@ def create_task(
     db.flush()
     
     return new_task
+
+def list_tasks(
+        db : Session,
+        skip : int = 0,
+        limit : int = 10,
+        status : str | None = None,
+        priority : str | None = None,
+        due_date : date | None = None,
+) -> list[Task]:
+    stmt = select(Task)
+    if status is not None:
+        stmt = stmt.where(Task.status == status)
+
+    if priority is not None:
+        stmt = stmt.where(Task.priority == priority)
+    if due_date is not None:
+        stmt = stmt.where(Task.due_date == due_date)
+
+    stmt = stmt.order_by(Task.id).offset(skip).limit(limit)
+    return list(db.scalars(stmt).all())
+
+def count_tasks(
+        db : Session,
+        status : str | None = None,
+        priority : str | None = None,
+        due_date : date | None = None
+) -> int:
+    stmt = select(func.count()).select_from(Task)
+    
+    if status is not None:
+        stmt = stmt.where(Task.status == status)
+        
+    if priority is not None:
+        stmt = stmt.where(Task.priority == priority)
+    if due_date is not None:
+        stmt = stmt.where(Task.due_date == due_date)
+
+    return db.scalar(stmt) or 0

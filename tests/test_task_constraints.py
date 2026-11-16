@@ -1,5 +1,6 @@
 import pytest
-from app.
+from sqlalchemy.exc import IntegrityError
+
 from app.models import Task
 
 def test_task_default_values(db_session):
@@ -15,9 +16,10 @@ def test_invalid_priority(db_session):
     task = Task(title = "测试任务" , priority = "invalid")
 
     db_session.add(task)
-    db_session.flush()
 
-    with pytest.raises(Exception):
-        db_session.commit()
+    with pytest.raises(IntegrityError):
+        db_session.flush()
 
-    assert task.priority == "medium"
+    db_session.rollback()
+
+    assert task.priority == "invalid"
