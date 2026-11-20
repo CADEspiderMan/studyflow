@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, status , HTTPException
+from fastapi import APIRouter, Depends, Query, status , HTTPException , Response
 
 from sqlalchemy.orm import Session
 
@@ -13,7 +13,9 @@ from app.service import (
     list_tasks_service, 
     get_task_service, 
     TaskNotFoundError, 
-    update_task_service
+    update_task_service,
+    delete_task_service,
+
     )
 
 
@@ -94,3 +96,22 @@ def patch_task(
             detail = "任务不存在",
         
         )
+
+@router.delete(
+    "/{task_id}",
+    status_code = 204
+)
+def remove_task(
+    task_id : int,
+    db : Session = Depends(get_db)
+):
+    try:
+        delete_task_service(db , task_id)
+
+        return Response(status_code=204)
+
+    except TaskNotFoundError:
+        raise HTTPException(
+            status_code = 404,
+        )
+    

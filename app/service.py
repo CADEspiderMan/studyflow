@@ -2,7 +2,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Task
 from app.schemas import TaskCreate , TaskPage , TaskOut , TaskUpdate
-from app.repository import create_task , list_tasks , count_tasks , get_task_by_id , update_task
+from app.repository import create_task , list_tasks , count_tasks , get_task_by_id , update_task , delete_task
+
 
 from datetime import date
 
@@ -87,6 +88,24 @@ def update_task_service(
     except Exception:
         db.rollback()
         raise
+
+def delete_task_service(
+        db : Session,
+        task_id : int,
+) -> None:
+    try:
+        task = get_task_by_id(db , task_id)
+        if task is None:
+            raise TaskNotFoundError("id不存在")
+
+        delete_task(db , task)
+
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    
     
 
 

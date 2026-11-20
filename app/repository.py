@@ -78,3 +78,13 @@ def update_task(
     db.flush()
     
     return task
+
+def delete_task(
+        db : Session,
+        task : Task
+) ->None:
+    db.delete(task)
+    db.flush()
+
+
+    

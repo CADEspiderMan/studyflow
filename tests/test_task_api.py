@@ -164,7 +164,7 @@ def test_patch_task_invalid_title(client):
     )
 
     task_id = created.json()["id"]
-
+    
     response = client.patch(
         f"/tasks/None",
         json = {"title" : None}
@@ -188,7 +188,28 @@ def test_patch_task_clear_description(client):
     assert response.status_code == 200
     assert response.json()["description"] is None
 
+def test_delete_task_success(client):
+    created = client.post(
+        "/tasks/",
+        json = {"title" : "Original Task"}
+    )
 
+    task_id = created.json()["id"]
+    assert created.status_code == 201
 
+    deleted = client.delete(
+        f"/tasks/{task_id}",
+        params = {"task_id" : task_id}
+    )
+
+    assert deleted.status_code == 204
+    assert deleted.content == b""
+    response = client.get(f"/tasks/{task_id}")
+    assert response.status_code == 404
+
+def test_delete_task_not_found(client):
+    response = client.delete("/tasks/999999999")
+
+    assert response.status_code == 404
 
 
