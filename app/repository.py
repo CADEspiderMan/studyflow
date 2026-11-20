@@ -54,3 +54,27 @@ def count_tasks(
         stmt = stmt.where(Task.due_date == due_date)
 
     return db.scalar(stmt) or 0
+
+def get_task_by_id(
+        db : Session,
+        task_id : int
+) -> Task | None:
+    task = db.get(Task , task_id)
+
+    if task is None:
+        return None
+
+    return task
+
+def update_task(
+        db: Session,
+        task: int,
+        update_data : dict
+) -> Task:
+    for field_name, value in update_data.items():
+        setattr(task, field_name, value)
+
+    
+    db.flush()
+    
+    return task

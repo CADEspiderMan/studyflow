@@ -1,13 +1,21 @@
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, status , HTTPException
+
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Task
-from app.schemas import TaskCreate, TaskOut, TaskPage
-from app.service import create_task_service, list_tasks_service
+from app.schemas import TaskCreate, TaskOut, TaskPage , TaskUpdate
+from app.service import (
+    create_task_service, 
+    list_tasks_service, 
+    get_task_service, 
+    TaskNotFoundError, 
+    update_task_service
+    )
+
 
 router = APIRouter(
     prefix="/tasks",
@@ -48,3 +56,41 @@ def get_tasks(
         priority=priority,
         due_date=due_date,
     )
+
+@router.get(
+    "/{task_id}",
+    response_model = TaskOut
+)
+def get_task(
+    task_id : int,
+    db : Session = Depends(get_db),
+):
+    try:
+        return get_task_service(db , task_id)
+
+    except TaskNotFoundError:
+        raise HTTPException(
+            status_code = 404,
+            detail = "任务不存在",
+        )
+
+@router.patch(
+    "/{task_id}",
+    response_model = TaskOut,
+    status_code = 200,
+)
+def patch_task(
+    task_id : int,
+    payload : TaskUpdate,
+    db : Session = Depends(get_db)
+):
+    try:
+        task = update_task_service(db , task_id , payload)
+        return task
+    
+    except TaskNotFoundError:
+        raise HTTPException(
+            status_code = 404,
+            detail = "任务不存在",
+        
+        )

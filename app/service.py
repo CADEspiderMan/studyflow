@@ -1,12 +1,13 @@
 from sqlalchemy.orm import Session
 
 from app.models import Task
-from app.schemas import TaskCreate , TaskPage , TaskOut
-from app.repository import create_task , list_tasks , count_tasks
+from app.schemas import TaskCreate , TaskPage , TaskOut , TaskUpdate
+from app.repository import create_task , list_tasks , count_tasks , get_task_by_id , update_task
 
 from datetime import date
 
-
+class TaskNotFoundError(Exception):
+    pass
 def create_task_service(
         db : Session,
         task_data : TaskCreate
@@ -51,6 +52,42 @@ def list_tasks_service(
         skip=skip,
         limit=limit
     )
+
+def get_task_service(
+        db : Session,
+        task_id : int,
+) -> Task:
+    task = get_task_by_id(db , task_id)
+
+    if task is None:
+        raise TaskNotFoundError("id不存在")
+
+    return task
+
+def update_task_service(
+        db : Session,
+        task_id : int,
+        payload : TaskUpdate,
+) -> Task:
+    task = get_task_by_id(db , task_id)
+
+    if task is None:
+        raise TaskNotFoundError("id不存在")
+
+    try:
+        update_data = payload.model_dump(exclude_unset=True)
+
+        updated = update_task(db , task , update_data)
+
+        db.commit()
+        db.refresh(updated)
+
+        return updated
+
+    except Exception:
+        db.rollback()
+        raise
+    
 
 
 

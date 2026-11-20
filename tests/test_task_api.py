@@ -72,3 +72,123 @@ def test_tasks_invalid_limit(client):
     )
 
     assert response.status_code == 422
+
+def test_get_task_by_id_success(client):
+    response = client.post(
+        "/tasks/",
+        json = {
+            "title" : "Day5 API Find"
+        },
+    )
+
+    assert response.status_code == 201
+
+    task_id = response.json()["id"]
+
+    response = client.get(f"/tasks/{task_id}")
+
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["id"] == task_id
+
+    assert data["title"] == "Day5 API Find"
+
+def test_get_task_by_id_not_found(client):
+    response = client.get("/tasks/0")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "任务不存在"
+
+def test_patch_task_status(client):
+    created = client.post(
+        "/tasks/",
+        json={"title": "Original Task"},
+    )
+
+    assert created.status_code == 201
+
+    task_id = created.json()["id"]
+
+    response = client.patch(
+        f"/tasks/{task_id}",
+        json={"status": "done"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["id"] == task_id
+    assert data["title"] == "Original Task"
+    assert data["status"] == "done"
+
+def test_patch_title_priority(client):
+    created = client.post(
+        "/tasks/",
+        json={"title": "Original Task" , "priority" : "high"},
+    )
+    assert created.status_code == 201
+
+    task_id = created.json()["id"]
+
+    response = client.patch(
+        f"/tasks/{task_id}",
+        json={"title": "Updated Task", "priority": "low"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["title"] == "Updated Task"
+    assert data["priority"] == "low"
+
+def test_patch_task_not_found(client):
+    created = client.post(
+        "/tasks/",
+        json = {"title" : "Original Task" , "id" : 2}
+    )
+
+    response = client.patch(
+        f"/tasks/9999999",
+        json = {"title" : "Updated Task"}
+    )
+
+    assert response.status_code == 404
+
+def test_patch_task_invalid_title(client):
+    created = client.post(
+        "/tasks/",
+        json = {"title" : "Original Task" }
+    )
+
+    task_id = created.json()["id"]
+
+    response = client.patch(
+        f"/tasks/None",
+        json = {"title" : None}
+    )
+
+    assert response.status_code == 422
+
+def test_patch_task_clear_description(client):
+    created = client.post(
+        "/tasks/",
+        json = {"title" : "Original Task" , "description" : "This is a description."}
+    )
+
+    task_id = created.json()["id"]
+
+    response = client.patch(
+        f"/tasks/{task_id}",
+        json = {"description" : None}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["description"] is None
+
+
+
+
+

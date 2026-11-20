@@ -1,7 +1,9 @@
 from app.repository import create_task
 from app.schemas import TaskCreate
 
-from app.repository import create_task , count_tasks , list_tasks
+from app.repository import create_task , count_tasks , list_tasks , get_task_by_id , update_task
+from app.models import Task
+
 from app.schemas import TaskCreate
 
 from datetime import date
@@ -133,3 +135,66 @@ def test_list_tasks_filter_priority_due_date(db_session):
     assert len(tasks) == 1
     assert total == 1
     assert tasks[0].title == "Task A"
+
+def test_get_task_by_id(db_session):
+    task_data = TaskCreate(
+        title = "Day5 Find Task",
+        priority = "high",
+    )
+
+    created = create_task(
+        db_session,
+        task_data,
+    )
+
+    tasks = get_task_by_id(db_session , created.id)
+
+    assert tasks is not None
+    assert created.id == tasks.id
+
+def test_get_task_by_id_not_found(db_session):
+    task = get_task_by_id(db_session , 0)
+
+    assert task is None
+
+def test_update_task_multiple_field(db_session):
+    created = create_task(
+        db_session,
+        TaskCreate(
+            title = "Before Update",
+        )
+    )
+    update_data = {
+        "title" : "After Update",
+        "priority" : "high",
+        "status" : "done"
+    }
+
+    updated = update_task(
+        db_session,
+        created,
+        update_data
+    )
+    assert updated.id == created.id
+    assert updated.title == "After Update"
+    assert updated.priority == "high"
+    assert updated.status == "done"
+
+def test_update_task_only_status(db_session):
+    created = create_task(
+        db_session,
+        TaskCreate(
+            title = "Original Task",       
+        )
+    )
+
+    updated = update_task(
+        db_session,
+        created,
+        {"status" : "in_progress"},
+    )
+
+    assert updated.status == "in_progress"
+    assert updated.title == "Original Task"
+
+    

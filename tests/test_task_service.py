@@ -1,6 +1,13 @@
-from app.schemas import TaskCreate
-from app.service import create_task_service , list_tasks_service 
+from app.schemas import TaskCreate , TaskUpdate
+from app.service import (
+    create_task_service,
+    list_tasks_service,
+    get_task_service,
+    update_task_service,
+    TaskNotFoundError
+    ) 
 
+import pytest
 from app.repository import create_task , count_tasks
 def test_create_task_service(db_session):
     task = TaskCreate(
@@ -62,4 +69,86 @@ def test_list_tasks_service_filter(db_session):
     assert tasks.total == 2
     assert len(tasks.items) == 2
     assert [task.title for task in tasks.items] == ["A", "C"]
+
+def test_get_task_service_found(db_session):
+    created = create_task(
+        db_session,
+        TaskCreate(title = " Day5 Service Find")
+    )
+
+    task = get_task_service(
+        db_session,
+        created.id
+    )
+
+    assert task.id == created.id
+
+def test_get_atask_service_not_found(db_session):
+    with pytest.raises(TaskNotFoundError):
+        get_task_service(db_session , 0)
+
+
+def test_update_task_service_status(db_session):
+    created = create_task(
+        db_session,
+        TaskCreate(title="Original Task"),
+    )
+
+    payload = TaskUpdate(status="done")
+
+    updated = update_task_service(
+        db_session,
+        created.id,
+        payload,
+    )
+
+    assert updated.status == "done"
+    assert updated.title == "Original Task"
+    assert updated.id == created.id
+
+def test_update_task_service_not_found(db_session):
+    with pytest.raises(TaskNotFoundError):
+        update_task_service(db_session , 0 , TaskUpdate(status="done"))
+
+def test_update_task_service_description(db_session):
+    task = create_task(
+        db_session,
+        TaskCreate(
+        title = "Original Task", 
+        description = "StudyFlow Description",
+        )
+    )
+
+    update_data = TaskUpdate(description = None)
+
+    updated = update_task_service(
+        db_session,
+        task.id,
+        update_data,
+    )
+    assert updated.description is None
+    assert updated.title == task.title
+
+def test_update_full(db_session):
+    task = create_task(
+        db_session,
+        TaskCreate(
+        title = "Before Update"
+        )
+    )
+
+    update_data = TaskUpdate(
+        title = "After Update",
+        priority = "high",
+        status = "in_progress"
+    )
+
+    updated = update_task_service(
+        db_session,
+        task.id,
+        update_data,
+    )
+    assert updated.title == "After Update"
+    assert updated.priority == "high"
+    assert updated.status == "in_progress" 
 

@@ -1,5 +1,5 @@
 from datetime import date , datetime
-from typing import Literal
+from typing import Literal , Any
 from pydantic import (
     BaseModel,
     Field,
@@ -52,4 +52,32 @@ class TaskPage(BaseModel):
     skip : int
     limit : int
 
+class TaskUpdate(BaseModel):
+    title : str | None = Field(
+        default = None,
+        max_length = 100,
+    )
+    description : str | None = None
+    priority : Literal["low" , "medium" , "high"] | None = None
+    status : Literal["todo" , "in_progress" , "done"] | None = None
+    due_date : date | None = None
 
+    @field_validator("title" , mode="before")
+    @classmethod
+    def normalize_title(cls, value: Any) -> Any:
+        if value is None:
+            raise ValueError("标题不能为 null")
+
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                raise ValueError("标题不能为空")
+
+        return value
+
+    @field_validator("priority", "status", mode="before")
+    @classmethod
+    def reject_explicit_none(cls, value):
+        if value is None:
+            raise ValueError("该字段不能显式设置为 null")
+        return value
