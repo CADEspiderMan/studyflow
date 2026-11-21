@@ -212,4 +212,31 @@ def test_delete_task_not_found(client):
 
     assert response.status_code == 404
 
+def test_global_handler_get_not_found(client):
+    response = client.get("/tasks/0")
 
+    assert response.status_code == 404
+    assert response.json() == {
+        "detail": "任务不存在"
+    }
+
+def test_global_handler_patch_not_found(client):
+    response = client.patch(
+        "/tasks/0",
+        json = {"status" : "done"}
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "detail" : "任务不存在"
+    }
+
+def test_global_handler_delete_not_found(client):
+    response = client.delete(
+        "/tasks/0",
+    )
+    assert response.status_code == 404
+    assert response.json() == {
+            "detail" : "任务不存在"
+        }
+    

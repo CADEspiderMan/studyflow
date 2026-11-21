@@ -4,11 +4,17 @@ from app.service import (
     list_tasks_service,
     get_task_service,
     update_task_service,
-    TaskNotFoundError
     ) 
 
 import pytest
-from app.repository import create_task , count_tasks
+from app.repository import create_task
+from app.exceptions import TaskNotFoundError
+
+from unittest.mock import MagicMock, patch
+import pytest
+
+from app.service import delete_task_service
+
 def test_create_task_service(db_session):
     task = TaskCreate(
         title = "StudyFlow Service Test",
@@ -152,3 +158,18 @@ def test_update_full(db_session):
     assert updated.priority == "high"
     assert updated.status == "in_progress" 
 
+def test_delete_task_service_rollback_on_error():
+    db = MagicMock()
+
+    with patch("app.service.get_task_by_id") as mock_get:
+        with patch("app.service.delete_task") as mock_delete:
+
+            mock_get.return_value = MagicMock()
+
+            mock_delete.side_effect = RuntimeError("数据库删除失败")
+
+            with pytest.raises(RuntimeError):
+                delete_task_service(db, 1)
+                
+            db.rollback.assert_called_once()
+            db.commit.assert_not_called()

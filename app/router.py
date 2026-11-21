@@ -12,12 +12,11 @@ from app.service import (
     create_task_service, 
     list_tasks_service, 
     get_task_service, 
-    TaskNotFoundError, 
     update_task_service,
     delete_task_service,
 
     )
-
+from app.exceptions import TaskNotFoundError
 
 router = APIRouter(
     prefix="/tasks",
@@ -37,11 +36,7 @@ def create_task(
     return create_task_service(db, payload)
 
 
-@router.get(
-    "/",
-    response_model=TaskPage,
-    status_code=200,
-)
+@router.get("/", response_model=TaskPage)
 def get_tasks(
     db: Session = Depends(get_db),
     skip: int = Query(default=0, ge=0),
@@ -59,6 +54,7 @@ def get_tasks(
         due_date=due_date,
     )
 
+
 @router.get(
     "/{task_id}",
     response_model = TaskOut
@@ -67,51 +63,33 @@ def get_task(
     task_id : int,
     db : Session = Depends(get_db),
 ):
-    try:
-        return get_task_service(db , task_id)
+    return get_task_service(db , task_id)
 
-    except TaskNotFoundError:
-        raise HTTPException(
-            status_code = 404,
-            detail = "任务不存在",
-        )
 
 @router.patch(
     "/{task_id}",
-    response_model = TaskOut,
-    status_code = 200,
+    response_model = TaskOut
 )
 def patch_task(
     task_id : int,
     payload : TaskUpdate,
     db : Session = Depends(get_db)
 ):
-    try:
-        task = update_task_service(db , task_id , payload)
-        return task
     
-    except TaskNotFoundError:
-        raise HTTPException(
-            status_code = 404,
-            detail = "任务不存在",
-        
-        )
+    task = update_task_service(db , task_id , payload)
+    return task
+    
 
 @router.delete(
-    "/{task_id}",
-    status_code = 204
+    "/{task_id}"
 )
 def remove_task(
     task_id : int,
     db : Session = Depends(get_db)
 ):
-    try:
-        delete_task_service(db , task_id)
 
-        return Response(status_code=204)
+    delete_task_service(db , task_id)
 
-    except TaskNotFoundError:
-        raise HTTPException(
-            status_code = 404,
-        )
+    return Response(status_code=204)
+
     

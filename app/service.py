@@ -6,9 +6,12 @@ from app.repository import create_task , list_tasks , count_tasks , get_task_by_
 
 
 from datetime import date
+from app.exceptions import TaskNotFoundError
 
-class TaskNotFoundError(Exception):
-    pass
+import logging
+
+logger = logging.getLogger(__name__)
+
 def create_task_service(
         db : Session,
         task_data : TaskCreate
@@ -101,8 +104,15 @@ def delete_task_service(
         delete_task(db , task)
 
         db.commit()
+
+    except TaskNotFoundError:
+        raise
     except Exception:
         db.rollback()
+        logger.exception(
+            "删除任务失败，task_id = %s",
+            task_id,
+        )
         raise
 
     
