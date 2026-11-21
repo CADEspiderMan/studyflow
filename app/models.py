@@ -1,5 +1,14 @@
 from sqlalchemy.orm import DeclarativeBase , Mapped , mapped_column 
-from sqlalchemy import func , CheckConstraint , DateTime , String , Date , Text
+from sqlalchemy import (
+    func,
+    CheckConstraint,
+    DateTime,
+    String,
+    Date,
+    Text,
+    Boolean,
+    text
+    )
 from datetime import datetime , date
 
 
@@ -60,4 +69,33 @@ class Task(Base):
         server_default = func.now(),
     )
 
+class User(Base):
+    __tablename__ = "users"
 
+    id : Mapped[int] = mapped_column(
+        primary_key = True,
+        autoincrement = True,
+    )
+
+    email : Mapped[str] = mapped_column(
+        String(255),
+        nullable = False,   #不允许null
+        unique = True,  #唯一约束
+    )
+    hashed_password : Mapped[str] = mapped_column(
+        String(255),
+        nullable = False,
+    )
+
+    is_active : Mapped[bool] = mapped_column(
+        Boolean,
+        nullable = False,
+        default = True, #默认值
+        server_default = text("true"),  #数据库默认值
+    )
+
+    created_at : Mapped[datetime] = mapped_column(
+        DateTime(timezone = True),
+        nullable = False,
+        server_default = func.now(),
+    )
