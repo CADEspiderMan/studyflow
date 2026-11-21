@@ -170,6 +170,12 @@ def test_delete_task_service_rollback_on_error():
 
             with pytest.raises(RuntimeError):
                 delete_task_service(db, 1)
-                
+
             db.rollback.assert_called_once()
             db.commit.assert_not_called()
+            mock_get.assert_called_once_with(db, 1)
+
+            mock_delete.assert_called_once_with(
+                db,
+                mock_get.return_value
+            )
