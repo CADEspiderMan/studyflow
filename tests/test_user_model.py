@@ -38,3 +38,4 @@ def test_user_email_unique(db_session):
         db_session.commit()
 
     db_session.rollback()
+

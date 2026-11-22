@@ -1,12 +1,23 @@
 from sqlalchemy.orm import Session
 
-from app.models import Task
-from app.schemas import TaskCreate , TaskPage , TaskOut , TaskUpdate
-from app.repository import create_task , list_tasks , count_tasks , get_task_by_id , update_task , delete_task
-
+from app.models import Task , User
+from app.schemas import TaskCreate , TaskPage , TaskOut , TaskUpdate , UserCreate
+from app.repository import(
+    create_task,
+    list_tasks,
+    count_tasks,
+    get_task_by_id,
+    update_task,
+    delete_task,
+    get_user_by_email,
+    create_user
+)
+from app.security import hash_password
 
 from datetime import date
-from app.exceptions import TaskNotFoundError
+from app.exceptions import TaskNotFoundError , UserAlreadyExistsError
+from sqlalchemy.exc import IntegrityError
+
 
 import logging
 
@@ -115,7 +126,37 @@ def delete_task_service(
         )
         raise
 
+def register_user_service(
+        db : Session,
+        payload : UserCreate,
+)-> User:
+    try:
+        if get_user_by_email(db , payload.email):
+            raise UserAlreadyExistsError("邮箱已存在")
+
+        password = hash_password(payload.password)
+
+        user = create_user(
+            db,
+            email = payload.email,
+            hashed_password = password
+        )
+
+        db.commit()
+        db.refresh(user)
+
+        return user
+
+    except IntegrityError:
+        db.rollback()
+        raise UserAlreadyExistsError("邮箱已被注册")
     
+    except Exception:
+        db.rollback()
+        logger.exception(
+            "注册用户发生数据库或系统异常",
+        )
+        raise
     
 
 

@@ -4,7 +4,9 @@ from pydantic import (
     BaseModel,
     Field,
     ConfigDict,
-    field_validator
+    field_validator,
+    EmailStr,
+    Field
 )
 
 class TaskCreate(BaseModel):
@@ -81,3 +83,15 @@ class TaskUpdate(BaseModel):
         if value is None:
             raise ValueError("该字段不能显式设置为 null")
         return value
+
+class UserCreate(BaseModel):
+    email : EmailStr
+    password : str = Field(min_length = 8 , max_length = 128)
+
+class UserOut(BaseModel):
+    id : int
+    email : EmailStr
+    is_active : bool
+    created_at : datetime
+
+    model_config = ConfigDict(from_attributes = True)    
