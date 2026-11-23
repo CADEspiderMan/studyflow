@@ -5,3 +5,7 @@ class TaskNotFoundError(Exception):
 class UserAlreadyExistsError(Exception):
     """注册邮箱已存在。"""
     pass
+
+class InvalidTokenError(Exception):
+    """访问令牌无效或已过期"""
+    pass

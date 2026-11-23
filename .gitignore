@@ -1,8 +1,14 @@
 .env
+.env.*
+!.env.example
 .venv/
+venv/
 .env.test
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .vscode/
 .idea/
+*.db
+*.sqlite
+*.sqlite3

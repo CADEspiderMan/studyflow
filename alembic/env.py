@@ -13,6 +13,9 @@ from sqlalchemy.engine import make_url
 
 from sqlalchemy import create_engine, pool
 
+from app.models import Base
+
+target_metadata = Base.metadata
 def get_database_url() -> str:
     options = context.get_x_argument(as_dictionary=True)
     environment = options.get("env", "dev")
