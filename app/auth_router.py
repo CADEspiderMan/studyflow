@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import UserCreate, UserOut
-from app.service import register_user_service , User
+from app.schemas import UserCreate, UserOut , LoginRequest , TokenResponse
+from app.service import register_user_service , User , login_user_service 
+from app.dependencies import get_current_user
 
 router = APIRouter(
     prefix="/auth",
@@ -23,3 +24,24 @@ def register_user(
     user = register_user_service(db , payload)
 
     return user
+
+@router.post(
+    "/login",
+    response_model = TokenResponse,
+    status_code = 200
+)
+def login_user(
+    payload : LoginRequest,
+    db : Session = Depends(get_db)
+):
+    return login_user_service(db , payload)
+
+@router.get(
+    "/me",
+    response_model = UserOut,
+
+)
+def get_my_profile(
+    current_user : User = Depends(get_current_user)
+):
+    return current_user

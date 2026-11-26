@@ -9,3 +9,9 @@ class UserAlreadyExistsError(Exception):
 class InvalidTokenError(Exception):
     """访问令牌无效或已过期"""
     pass
+class InvalidCredentialsError(Exception):
+    """邮箱或密码错误，或账户不可用"""
+    pass
+
+class InactiveUserError(Exception):
+    """账号已停用。"""

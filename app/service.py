@@ -1,7 +1,16 @@
 from sqlalchemy.orm import Session
 
 from app.models import Task , User
-from app.schemas import TaskCreate , TaskPage , TaskOut , TaskUpdate , UserCreate
+from app.schemas import (
+    TaskCreate,
+    TaskPage,
+    TaskOut,
+    TaskUpdate,
+    UserCreate,
+    LoginRequest,
+    TokenResponse,
+)
+from app.security import verify_password, create_access_token , hash_password
 from app.repository import(
     create_task,
     list_tasks,
@@ -12,10 +21,14 @@ from app.repository import(
     get_user_by_email,
     create_user
 )
-from app.security import hash_password
 
 from datetime import date
-from app.exceptions import TaskNotFoundError , UserAlreadyExistsError
+from app.exceptions import (
+    TaskNotFoundError,
+    UserAlreadyExistsError,
+    InvalidCredentialsError,
+    InactiveUserError,
+)
 from sqlalchemy.exc import IntegrityError
 
 
@@ -158,7 +171,28 @@ def register_user_service(
         )
         raise
     
+def login_user_service(
+        db : Session,
+        payload : LoginRequest,
+) -> TokenResponse:
+    user = get_user_by_email(db , payload.email)
+    if user is None:
+        raise InvalidCredentialsError("邮箱或密码错误")
 
+    is_password_valid = verify_password(payload.password , user.hashed_password)
+    if not is_password_valid:
+        raise InvalidCredentialsError("邮箱或密码错误")
+
+    if not user.is_active:
+        raise InvalidCredentialsError("邮箱或密码错误")
+
+
+    access_token = create_access_token(user.id)
+
+    return TokenResponse(
+        access_token = access_token,
+        token_type = "bearer"
+    )
 
 
 

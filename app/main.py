@@ -3,7 +3,7 @@ from app.router import router as task_router
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from app.exceptions import TaskNotFoundError , UserAlreadyExistsError
+from app.exceptions import TaskNotFoundError , UserAlreadyExistsError , InvalidCredentialsError
 
 from app.auth_router import router as auth_router
 
@@ -42,3 +42,14 @@ async def user_already_exists_handler(
         content = {"detail" : "邮箱已被注册"}
     )
 
+@app.exception_handler(InvalidCredentialsError)
+
+async def invalid_credentials_handler(
+    request: Request,
+    exc: InvalidCredentialsError,
+):
+    return JSONResponse(
+        status_code=401,
+        content={"detail": "邮箱或密码错误"},
+        headers={"WWW-Authenticate": "Bearer"}, #服务器使用 Bearer 令牌进行身份认证
+    )

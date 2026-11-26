@@ -7,16 +7,19 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Task
-from app.schemas import TaskCreate, TaskOut, TaskPage , TaskUpdate
+from app.schemas import (
+    TaskCreate,
+    TaskOut,
+    TaskPage,
+    TaskUpdate,
+    )
 from app.service import (
     create_task_service, 
     list_tasks_service, 
     get_task_service, 
     update_task_service,
     delete_task_service,
-
     )
-from app.exceptions import TaskNotFoundError
 
 router = APIRouter(
     prefix="/tasks",
@@ -91,5 +94,4 @@ def remove_task(
     delete_task_service(db , task_id)
 
     return Response(status_code=204)
-
     

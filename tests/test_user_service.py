@@ -1,10 +1,11 @@
-from app.service import register_user_service 
-from app.security import verify_password
+from app.service import register_user_service  , login_user_service
+from app.security import verify_password , hash_password , decode_access_token
 from unittest.mock import MagicMock, patch
-from app.schemas import UserCreate 
+from app.schemas import UserCreate , LoginRequest
 import pytest
 from sqlalchemy.exc import IntegrityError
-from app.exceptions import UserAlreadyExistsError
+from app.exceptions import UserAlreadyExistsError , InvalidCredentialsError , InactiveUserError
+from app.repository import create_user
 
 def register_user_success(db_session):
     payload = UserCreate(
@@ -60,7 +61,76 @@ def test_register_user_rollback_on_error():
             db.commit.assert_not_called()
             mock_create.assert_called_once()
 
+def login_success(db_session):
+    password = "password123"
+    hashed_password = hash_password(password)
 
+    user = create_user(
+        db_session,
+        email = "Cade@example.com",
+        hashed_password = hashed_password
+        )
 
+    payload = LoginRequest(
+        email = "Cade@example.com",
+        password = password
+    )
 
-    
+    result = login_user_service(db_session , payload)
+
+    assert result.token_type == "bearer"
+    assert isinstance(result.access_token , str)
+
+    assert decode_access_token == user.id
+
+##用户密码错误
+def test_login_wrong_password(db_session):
+    hashed_password = hash_password("password123")
+
+    create_user(
+        db_session,
+        email = "Cade@example.com",
+        hashed_password = hashed_password
+    )
+
+    payload = LoginRequest(
+        email = "Cade@example.com",
+        password = "wrongpassword"
+    )
+
+    with pytest.raises(InvalidCredentialsError):
+        login_user_service(db_session , payload)
+
+##用户不存在
+def test_login_users_not_found(db_session):
+
+    payload = LoginRequest(
+        email = "notfound@example.com",
+        password = "password123"
+    )
+
+    with pytest.raises(InvalidCredentialsError):
+        login_user_service(db_session , payload)
+
+##用户已经停用
+def test_login_inactive_users(db_session):
+
+    password = "password123"
+    hashed_password = hash_password(password)
+
+    user = create_user(
+        db_session,
+        email = "Cade@example.com",
+        hashed_password = hashed_password
+    )
+
+    user.is_active = False
+
+    db_session.commit()
+    payload = LoginRequest(
+        email = "Cade@example.com",
+        password = "password123"
+    )
+
+    with pytest.raises(InvalidCredentialsError):
+        login_user_service(db_session , payload)

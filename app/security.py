@@ -43,6 +43,7 @@ def create_access_token(user_id : int) -> str:
     )
     return token
 
+#验证JWT
 def decode_access_token(token : str) -> int:
     try:
         payload = jwt.decode(
