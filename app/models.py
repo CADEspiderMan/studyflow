@@ -1,4 +1,4 @@
-from sqlalchemy.orm import DeclarativeBase , Mapped , mapped_column 
+from sqlalchemy.orm import DeclarativeBase , Mapped , mapped_column , relationship
 from sqlalchemy import (
     func,
     CheckConstraint,
@@ -7,7 +7,8 @@ from sqlalchemy import (
     Date,
     Text,
     Boolean,
-    text
+    text,
+    ForeignKey
     )
 from datetime import datetime , date
 
@@ -68,6 +69,14 @@ class Task(Base):
         nullable = False,
         server_default = func.now(),
     )
+    user_id : Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable = False,
+    )
+
+    user : Mapped["User"] = relationship(
+        back_populates = "tasks",
+    )
 
 class User(Base):
     __tablename__ = "users"
@@ -98,4 +107,7 @@ class User(Base):
         DateTime(timezone = True),
         nullable = False,
         server_default = func.now(),
+    )
+    tasks : Mapped[list["Task"]] = relationship(
+        back_populates = "user",
     )

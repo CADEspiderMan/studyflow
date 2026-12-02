@@ -7,10 +7,11 @@ from datetime import date
 
 def create_task(
         db : Session,
-        task_data : TaskCreate
+        task_data : TaskCreate,
+        user_id : int,
 ) -> Task:
     task_values = task_data.model_dump()
-    new_task = Task(**task_values)
+    new_task = Task(**task_values , user_id = user_id)  #** 是将字典中的字段展开为关键字参数
 
     db.add(new_task)
     db.flush()
@@ -19,13 +20,14 @@ def create_task(
 
 def list_tasks(
         db : Session,
+        user_id : int,
         skip : int = 0,
         limit : int = 10,
         status : str | None = None,
         priority : str | None = None,
         due_date : date | None = None,
 ) -> list[Task]:
-    stmt = select(Task)
+    stmt = select(Task).where(Task.user_id == user_id)
     if status is not None:
         stmt = stmt.where(Task.status == status)
 
@@ -39,11 +41,12 @@ def list_tasks(
 
 def count_tasks(
         db : Session,
+        user_id : int,
         status : str | None = None,
         priority : str | None = None,
-        due_date : date | None = None
+        due_date : date | None = None,
 ) -> int:
-    stmt = select(func.count()).select_from(Task)
+    stmt = select(func.count()).select_from(Task).where(Task.user_id == user_id)
     
     if status is not None:
         stmt = stmt.where(Task.status == status)
@@ -57,24 +60,21 @@ def count_tasks(
 
 def get_task_by_id(
         db : Session,
-        task_id : int
+        task_id : int,
+        user_id : int,
 ) -> Task | None:
-    task = db.get(Task , task_id)
+    stmt = select(Task).where(Task.id == task_id , Task.user_id == user_id)
 
-    if task is None:
-        return None
-
-    return task
+    return db.scalar(stmt)
 
 def update_task(
         db: Session,
         task: int,
-        update_data : dict
+        update_data : dict,
 ) -> Task:
     for field_name, value in update_data.items():
         setattr(task, field_name, value)
 
-    
     db.flush()
     
     return task
@@ -85,6 +85,10 @@ def delete_task(
 ) ->None:
     db.delete(task)
     db.flush()
+
+def get_user_by_id(db: Session, user_id: int) -> User | None:
+    return db.get(User, user_id)
+
 
 def get_user_by_email(
         db : Session,

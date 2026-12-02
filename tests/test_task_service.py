@@ -15,15 +15,17 @@ import pytest
 
 from app.service import delete_task_service
 
-def test_create_task_service(db_session):
+def test_create_task_service(db_session , test_user):
     task = TaskCreate(
         title = "StudyFlow Service Test",
-        priority = "high"
+        priority = "high",
+        user_id = test_user.id
     )
 
     new_task = create_task_service(
         db_session,
-        task
+        task,
+        user_id = test_user.id
     )
 
     assert new_task.id is not None
@@ -32,18 +34,21 @@ def test_create_task_service(db_session):
     assert new_task.status == "todo"
     assert new_task.created_at is not None
     assert new_task.description is None
+    assert new_task.user_id == test_user.id
 
-def test_list_tasks_service(db_session):
+def test_list_tasks_service(db_session , test_user):
     for i in range(1, 5):
         create_task(
             db_session,
             TaskCreate(title=f"Service Task {i}"),
+            user_id = test_user.id
         )
 
     page = list_tasks_service(
         db_session,
         skip=1,
         limit=2,
+        user_id = test_user.id
     )
 
     assert page.total == 4
@@ -52,23 +57,27 @@ def test_list_tasks_service(db_session):
     assert len(page.items) == 2
     assert page.items[0].title == "Service Task 2"
 
-def test_list_tasks_service_filter(db_session):
+def test_list_tasks_service_filter(db_session , test_user):
     create_task(
         db_session,
-        TaskCreate(title = "A", priority = "high")
+        TaskCreate(title = "A", priority = "high"),
+        user_id = test_user.id
     )
     create_task(
         db_session,
-        TaskCreate(title = "B",priority = "low")
+        TaskCreate(title = "B",priority = "low"),
+        user_id = test_user.id
     )
     create_task(
         db_session,
-        TaskCreate(title = "C",priority = "high")
+        TaskCreate(title = "C",priority = "high"),
+        user_id = test_user.id
     )
 
     tasks = list_tasks_service(
         db_session,
-        priority = "high"
+        priority = "high",
+        user_id = test_user.id
     )
 
 
@@ -76,28 +85,31 @@ def test_list_tasks_service_filter(db_session):
     assert len(tasks.items) == 2
     assert [task.title for task in tasks.items] == ["A", "C"]
 
-def test_get_task_service_found(db_session):
+def test_get_task_service_found(db_session , test_user):
     created = create_task(
         db_session,
-        TaskCreate(title = " Day5 Service Find")
+        TaskCreate(title = " Day5 Service Find"),
+        user_id = test_user.id
     )
 
     task = get_task_service(
         db_session,
-        created.id
+        created.id,
+        user_id = test_user.id
     )
 
     assert task.id == created.id
 
-def test_get_atask_service_not_found(db_session):
+def test_get_task_service_not_found(db_session , test_user):
     with pytest.raises(TaskNotFoundError):
-        get_task_service(db_session , 0)
+        get_task_service(db_session , 0 , test_user.id)
 
 
-def test_update_task_service_status(db_session):
+def test_update_task_service_status(db_session , test_user):
     created = create_task(
         db_session,
         TaskCreate(title="Original Task"),
+        user_id = test_user.id
     )
 
     payload = TaskUpdate(status="done")
@@ -106,23 +118,25 @@ def test_update_task_service_status(db_session):
         db_session,
         created.id,
         payload,
+        user_id = test_user.id
     )
 
     assert updated.status == "done"
     assert updated.title == "Original Task"
     assert updated.id == created.id
 
-def test_update_task_service_not_found(db_session):
+def test_update_task_service_not_found(db_session , test_user):
     with pytest.raises(TaskNotFoundError):
-        update_task_service(db_session , 0 , TaskUpdate(status="done"))
+        update_task_service(db_session , 0 , TaskUpdate(status="done") , user_id = test_user.id)
 
-def test_update_task_service_description(db_session):
+def test_update_task_service_description(db_session , test_user):
     task = create_task(
         db_session,
         TaskCreate(
         title = "Original Task", 
         description = "StudyFlow Description",
-        )
+        ),
+        user_id = test_user.id
     )
 
     update_data = TaskUpdate(description = None)
@@ -131,16 +145,19 @@ def test_update_task_service_description(db_session):
         db_session,
         task.id,
         update_data,
+        user_id = test_user.id
     )
     assert updated.description is None
     assert updated.title == task.title
 
-def test_update_full(db_session):
+def test_update_full(db_session , test_user):
     task = create_task(
         db_session,
         TaskCreate(
         title = "Before Update"
-        )
+        ),
+        user_id = test_user.id
+        
     )
 
     update_data = TaskUpdate(
@@ -153,6 +170,7 @@ def test_update_full(db_session):
         db_session,
         task.id,
         update_data,
+        user_id = task.user_id
     )
     assert updated.title == "After Update"
     assert updated.priority == "high"
@@ -169,11 +187,11 @@ def test_delete_task_service_rollback_on_error():
             mock_delete.side_effect = RuntimeError("数据库删除失败")
 
             with pytest.raises(RuntimeError):
-                delete_task_service(db, 1)
+                delete_task_service(db, 1 , 1)
 
             db.rollback.assert_called_once()
             db.commit.assert_not_called()
-            mock_get.assert_called_once_with(db, 1)
+            mock_get.assert_called_once_with(db, 1 , 1)
 
             mock_delete.assert_called_once_with(
                 db,

@@ -25,11 +25,13 @@ logger = logging.getLogger(__name__)
 
 def create_task_service(
         db : Session,
-        task_data : TaskCreate
+        task_data : TaskCreate,
+        user_id : int
 ) -> Task:
     task = create_task(
         db,
-        task_data
+        task_data,
+        user_id = user_id
     )
 
     db.commit()
@@ -43,6 +45,7 @@ def create_task_service(
 
 def list_tasks_service(
         db : Session,
+        user_id : int,
         skip : int = 0,
         limit : int = 10,
         status : str | None = None,
@@ -51,15 +54,21 @@ def list_tasks_service(
 ) -> TaskPage:
     tasks = list_tasks(
         db,
+        user_id = user_id,
         skip = skip,
         limit=limit,
         status=status,
         priority=priority,
         due_date=due_date
-
     )
 
-    total = count_tasks(db , status , priority , due_date)
+    total = count_tasks(
+        db,
+        user_id=user_id,
+        status=status,
+        priority=priority,
+        due_date=due_date,
+    )
 
     return TaskPage(
         items=tasks,
@@ -71,8 +80,9 @@ def list_tasks_service(
 def get_task_service(
         db : Session,
         task_id : int,
+        user_id : int
 ) -> Task:
-    task = get_task_by_id(db , task_id)
+    task = get_task_by_id(db , task_id, user_id)
 
     if task is None:
         raise TaskNotFoundError("id不存在")
@@ -83,8 +93,9 @@ def update_task_service(
         db : Session,
         task_id : int,
         payload : TaskUpdate,
+        user_id : int,
 ) -> Task:
-    task = get_task_by_id(db , task_id)
+    task = get_task_by_id(db , task_id, user_id)
 
     if task is None:
         raise TaskNotFoundError("id不存在")
@@ -106,9 +117,10 @@ def update_task_service(
 def delete_task_service(
         db : Session,
         task_id : int,
+        user_id : int,
 ) -> None:
     try:
-        task = get_task_by_id(db , task_id)
+        task = get_task_by_id(db , task_id, user_id)
         if task is None:
             raise TaskNotFoundError("id不存在")
 

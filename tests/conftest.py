@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.main import app
+from app.repository import create_user
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,3 +63,37 @@ def client(db_session):
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+@pytest.fixture
+def test_user(db_session):
+    user = create_user(
+        db_session,
+        email = "testuser@example.com",
+        hashed_password = "fake_hash_for_test",
+    )
+
+    return user
+
+@pytest.fixture
+def auth_headers(client):
+    registered = client.post(
+        "/auth/register",
+        json = {
+            "email" : "api@example.com",
+            "password" : "password123"
+        },
+    )
+    assert registered.status_code == 201
+
+    login = client.post(
+        "/auth/login",
+        json = {
+            "email" : "api@example.com",
+            "password" : "password123"
+        },
+    )
+    assert login.status_code == 200
+
+    token = login.json()["access_token"]
+
+    return {"Authorization" : f"Bearer {token}"}
