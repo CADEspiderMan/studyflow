@@ -4,15 +4,11 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, status , HTTPException , Response
 
 from sqlalchemy.orm import Session
+from app.dependencies import get_current_user
 
 from app.database import get_db
-from app.models import Task
-from app.schemas import (
-    TaskCreate,
-    TaskOut,
-    TaskPage,
-    TaskUpdate,
-    )
+from app.models import Task, User
+from app.schemas import TaskCreate, TaskOut, TaskPage, TaskUpdate
 from app.service import (
     create_task_service, 
     list_tasks_service, 
@@ -35,8 +31,9 @@ router = APIRouter(
 def create_task(
     payload: TaskCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> Task:
-    return create_task_service(db, payload)
+    return create_task_service(db, payload, user_id=current_user.id)
 
 
 @router.get("/", response_model=TaskPage)
@@ -47,9 +44,11 @@ def get_tasks(
     status: Literal["todo", "in_progress", "done"] | None = Query(default=None),
     priority: Literal["low", "medium", "high"] | None = Query(default=None),
     due_date: date | None = Query(default=None),
+    current_user: User = Depends(get_current_user),
 ) -> TaskPage:
     return list_tasks_service(
         db,
+        user_id=current_user.id,
         skip=skip,
         limit=limit,
         status=status,
@@ -65,8 +64,9 @@ def get_tasks(
 def get_task(
     task_id : int,
     db : Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    return get_task_service(db , task_id)
+    return get_task_service(db , task_id, user_id=current_user.id)
 
 
 @router.patch(
@@ -76,10 +76,11 @@ def get_task(
 def patch_task(
     task_id : int,
     payload : TaskUpdate,
-    db : Session = Depends(get_db)
+    db : Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     
-    task = update_task_service(db , task_id , payload)
+    task = update_task_service(db, task_id, user_id=current_user.id, payload=payload)
     return task
     
 
@@ -88,10 +89,10 @@ def patch_task(
 )
 def remove_task(
     task_id : int,
-    db : Session = Depends(get_db)
+    db : Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
 
-    delete_task_service(db , task_id)
+    delete_task_service(db , task_id , user_id=current_user.id)
 
     return Response(status_code=204)
-    

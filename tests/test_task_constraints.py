@@ -3,8 +3,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models import Task
 
-def test_task_default_values(db_session):
-    task = Task(title = "测试任务")
+def test_task_default_values(db_session , test_user):
+    task = Task(title = "测试任务" , user_id = test_user.id)
     db_session.add(task)
     db_session.flush()
 

@@ -1,56 +1,31 @@
 from pathlib import Path
-from dotenv import load_dotenv
+
 import pytest
-import os
-from dotenv import dotenv_values
+from dotenv import dotenv_values, load_dotenv
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-ROOT = Path(__file__).resolve().parents[1]
+TEST_ENV_FILE = Path(__file__).resolve().parents[1] / ".env.test"
+TEST_DATABASE_URL = dotenv_values(TEST_ENV_FILE).get("DATABASE_URL")
 
+if not TEST_DATABASE_URL:
+    raise RuntimeError("未找到测试数据库配置")
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+if make_url(TEST_DATABASE_URL).database != "studyflow_test":
+    raise RuntimeError("测试只能连接 studyflow_test 数据库")
 
-load_dotenv(BASE_DIR / ".env.test" , override = True)
-print("测试环境文件是否存在：",
-      (BASE_DIR / ".env.test").is_file())
-
-print("当前加载的数据库地址：",
-      os.getenv("DATABASE_URL", "").split("@")[-1])
-from sqlalchemy.engine import make_url
-
-db_url = os.getenv("DATABASE_URL")
-
-if not db_url:
-    raise RuntimeError("没有加载 DATABASE_URL")
-
-url = make_url(db_url)
-
-print("\n========== 测试数据库配置 ==========")
-print("Host:", url.host)
-print("Database:", url.database)
-print("Username:", url.username)
-print("Password loaded:", bool(url.password))
-print("====================================\n")
+load_dotenv(TEST_ENV_FILE, override=True)
 
 from app.database import get_db
 from app.main import app
+from app.repository import create_user
+
 
 @pytest.fixture(scope="session")
 def test_engine():
-    database_url = dotenv_values(
-        ROOT / ".env.test"
-    ).get("DATABASE_URL")
-
-    if not database_url:
-        raise RuntimeError("未找到测试数据库配置")
-
-    if make_url(database_url).database != "studyflow_test":
-        raise RuntimeError("拒绝连接非 studyflow_test 数据库")
-
-    engine = create_engine(database_url)
+    engine = create_engine(TEST_DATABASE_URL)
 
     yield engine
 
@@ -86,3 +61,37 @@ def client(db_session):
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+@pytest.fixture
+def test_user(db_session):
+    user = create_user(
+        db_session,
+        email = "testuser@example.com",
+        hashed_password = "fake_hash_for_test",
+    )
+
+    return user
+
+@pytest.fixture
+def auth_headers(client):
+    registered = client.post(
+        "/auth/register",
+        json = {
+            "email" : "api@example.com",
+            "password" : "password123"
+        },
+    )
+    assert registered.status_code == 201
+
+    login = client.post(
+        "/auth/login",
+        json = {
+            "email" : "api@example.com",
+            "password" : "password123"
+        },
+    )
+    assert login.status_code == 200
+
+    token = login.json()["access_token"]
+
+    return {"Authorization" : f"Bearer {token}"}

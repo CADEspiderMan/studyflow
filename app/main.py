@@ -1,14 +1,16 @@
-from fastapi import FastAPI
-from app.router import router as task_router
+import logging
 
-from fastapi import Request
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from app.exceptions import TaskNotFoundError , UserAlreadyExistsError , InvalidCredentialsError
 
 from app.auth_router import router as auth_router
+from app.exceptions import InvalidCredentialsError, TaskNotFoundError, UserAlreadyExistsError
+from app.logging_config import setup_logging
+from app.router import router as task_router
 
 
-
+setup_logging()
+logger = logging.getLogger(__name__)
 app = FastAPI()
 app.include_router(auth_router)
 

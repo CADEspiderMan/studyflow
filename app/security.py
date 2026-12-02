@@ -2,17 +2,15 @@ from pwdlib import PasswordHash
 from datetime import datetime , timedelta , timezone
 from dotenv import load_dotenv
 from jwt.exceptions import InvalidTokenError
-
+from app.config import settings
 import os
 import jwt
 
 load_dotenv()
 
-JWT_SECRET_KEY = os.environ["JWT_SECRET_KEY"]
-JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(
-    os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
-)
+JWT_SECRET_KEY = settings.jwt_secret_key
+JWT_ALGORITHM = settings.jwt_algorithm
+ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
 
 password_hash = PasswordHash.recommended()
 

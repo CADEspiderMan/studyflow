@@ -40,6 +40,7 @@ class TaskOut(BaseModel):
     )
 
     id : int
+    user_id : int
     title : str
     description : str | None = None
     priority : Literal["low" , "medium" , "high"]

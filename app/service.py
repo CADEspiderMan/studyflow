@@ -21,13 +21,11 @@ from app.repository import(
     get_user_by_email,
     create_user
 )
-
 from datetime import date
 from app.exceptions import (
     TaskNotFoundError,
     UserAlreadyExistsError,
     InvalidCredentialsError,
-    InactiveUserError,
 )
 from sqlalchemy.exc import IntegrityError
 
@@ -38,24 +36,34 @@ logger = logging.getLogger(__name__)
 
 def create_task_service(
         db : Session,
-        task_data : TaskCreate
+        task_data : TaskCreate,
+        user_id : int
 ) -> Task:
-    task = create_task(
-        db,
-        task_data
-    )
-
-    db.commit()
-    db.refresh(task)
-
     try:
+        task = create_task(
+                db,
+                task_data,
+                user_id = user_id
+            )
+        db.commit()
+        db.refresh(task)
+        logger.info(
+            "任务创建完成, task_id = %s , user_id = %s",
+            task.id,
+            user_id,
+        )
         return task
     except Exception:
         db.rollback()
+        logger.exception(
+                    "任务创建失败, user_id = %s",
+                    user_id,
+                )
         raise
 
 def list_tasks_service(
         db : Session,
+        user_id : int,
         skip : int = 0,
         limit : int = 10,
         status : str | None = None,
@@ -64,15 +72,21 @@ def list_tasks_service(
 ) -> TaskPage:
     tasks = list_tasks(
         db,
+        user_id = user_id,
         skip = skip,
         limit=limit,
         status=status,
         priority=priority,
         due_date=due_date
-
     )
 
-    total = count_tasks(db , status , priority , due_date)
+    total = count_tasks(
+        db,
+        user_id=user_id,
+        status=status,
+        priority=priority,
+        due_date=due_date,
+    )
 
     return TaskPage(
         items=tasks,
@@ -84,8 +98,9 @@ def list_tasks_service(
 def get_task_service(
         db : Session,
         task_id : int,
+        user_id : int
 ) -> Task:
-    task = get_task_by_id(db , task_id)
+    task = get_task_by_id(db , task_id, user_id)
 
     if task is None:
         raise TaskNotFoundError("id不存在")
@@ -96,8 +111,9 @@ def update_task_service(
         db : Session,
         task_id : int,
         payload : TaskUpdate,
+        user_id : int,
 ) -> Task:
-    task = get_task_by_id(db , task_id)
+    task = get_task_by_id(db , task_id, user_id)
 
     if task is None:
         raise TaskNotFoundError("id不存在")
@@ -113,15 +129,20 @@ def update_task_service(
         return updated
 
     except Exception:
+        logger.exception(
+        "任务更新失败, user_id=%s",
+        user_id,
+    )
         db.rollback()
         raise
 
 def delete_task_service(
         db : Session,
         task_id : int,
+        user_id : int,
 ) -> None:
     try:
-        task = get_task_by_id(db , task_id)
+        task = get_task_by_id(db , task_id, user_id)
         if task is None:
             raise TaskNotFoundError("id不存在")
 
@@ -134,7 +155,7 @@ def delete_task_service(
     except Exception:
         db.rollback()
         logger.exception(
-            "删除任务失败，task_id = %s",
+            "删除任务失败, task_id = %s",
             task_id,
         )
         raise
