@@ -13,7 +13,7 @@ from app.repository import(
     create_user
 )
 from app.security import hash_password
-
+from app.logging_config import setup_logging
 from datetime import date
 from app.exceptions import TaskNotFoundError , UserAlreadyExistsError
 from sqlalchemy.exc import IntegrityError
@@ -28,19 +28,26 @@ def create_task_service(
         task_data : TaskCreate,
         user_id : int
 ) -> Task:
-    task = create_task(
-        db,
-        task_data,
-        user_id = user_id
-    )
-
-    db.commit()
-    db.refresh(task)
-
     try:
+        task = create_task(
+                db,
+                task_data,
+                user_id = user_id
+            )
+        db.commit()
+        db.refresh(task)
+        logger.info(
+            "任务创建完成, task_id = %s , user_id = %s",
+            task.id,
+            user_id,
+        )
         return task
     except Exception:
         db.rollback()
+        logger.exception(
+                    "任务创建失败, user_id = %s",
+                    user_id,
+                )
         raise
 
 def list_tasks_service(
@@ -111,6 +118,10 @@ def update_task_service(
         return updated
 
     except Exception:
+        logger.exception(
+        "任务更新失败, user_id=%s",
+        user_id,
+    )
         db.rollback()
         raise
 
@@ -133,7 +144,7 @@ def delete_task_service(
     except Exception:
         db.rollback()
         logger.exception(
-            "删除任务失败，task_id = %s",
+            "删除任务失败, task_id = %s",
             task_id,
         )
         raise

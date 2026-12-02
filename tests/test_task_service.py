@@ -197,3 +197,21 @@ def test_delete_task_service_rollback_on_error():
                 db,
                 mock_get.return_value
             )
+
+
+def test_create_task_service_rollback_on_error(caplog):
+    db = MagicMock()
+
+    with patch("app.service.create_task") as mock_create:
+            mock_create.side_effect = RuntimeError("模拟数据库错误")
+
+            with pytest.raises(RuntimeError):
+                        create_task_service(
+                            db,
+                            TaskCreate(title="Test Task"),
+                            user_id=1
+                        )
+
+            db.rollback.assert_called_once()
+            db.commit.assert_not_called()
+            assert "任务创建失败" in caplog.text

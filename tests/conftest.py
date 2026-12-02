@@ -6,24 +6,24 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
+from dotenv import load_dotenv
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(
+    BASE_DIR / ".env.test",
+    override=True,
+)
 from app.database import get_db
 from app.main import app
 from app.repository import create_user
 
+from app.config import settings
 
-ROOT = Path(__file__).resolve().parents[1]
-
-TEST_DATABASE_URL = dotenv_values(
-    ROOT / ".env.test"
-).get("DATABASE_URL")
-
-if not TEST_DATABASE_URL:
-    raise RuntimeError("未找到测试数据库配置")
+TEST_DATABASE_URL = settings.database_url
 
 if make_url(TEST_DATABASE_URL).database != "studyflow_test":
-    raise RuntimeError("拒绝连接非 studyflow_test 数据库")
-
+    raise RuntimeError("测试只能连接 studyflow_test 数据库")
 
 @pytest.fixture(scope="session")
 def test_engine():
