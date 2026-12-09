@@ -8,13 +8,15 @@ from app.dependencies import get_current_user
 
 from app.database import get_db
 from app.models import Task, User
-from app.schemas import TaskCreate, TaskOut, TaskPage, TaskUpdate
+from app.schemas import TaskCreate, TaskOut, TaskPage, TaskUpdate , TaskStats
 from app.service import (
     create_task_service, 
     list_tasks_service, 
     get_task_service, 
     update_task_service,
     delete_task_service,
+    get_task_by_id,
+    get_task_stats_service
     )
 
 router = APIRouter(
@@ -56,6 +58,16 @@ def get_tasks(
         due_date=due_date,
     )
 
+@router.get(
+        "/stats",
+        response_model = TaskStats
+        )
+def get_task_stats(
+    db : Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+
+):
+    return get_task_stats_service(db, current_user.id)
 
 @router.get(
     "/{task_id}",
@@ -96,3 +108,4 @@ def remove_task(
     delete_task_service(db , task_id , user_id=current_user.id)
 
     return Response(status_code=204)
+

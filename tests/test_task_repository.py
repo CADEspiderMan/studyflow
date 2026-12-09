@@ -1,12 +1,26 @@
 from app.repository import create_task
 from app.schemas import TaskCreate
 
-from app.repository import create_task , count_tasks , list_tasks , get_task_by_id , update_task , create_user
+from app.repository import (
+    create_task,
+    count_tasks,
+    list_tasks,
+    get_task_by_id,
+    update_task,
+    create_user,
+    group_tasks_by_status,
+    group_tasks_by_priority,
+    count_overdue_tasks
+)
 from app.models import Task
 
 from app.schemas import TaskCreate
 
-from datetime import date
+from datetime import date , timedelta
+today = date.today()
+yesterday = today - timedelta(days = 1)
+tomorrow = today + timedelta(days = 1)
+
 def test_create_task(db_session):
     user = create_user(
         db_session,
@@ -224,4 +238,147 @@ def test_update_task_only_status(db_session , test_user):
     assert updated.status == "in_progress"
     assert updated.title == "Original Task"
 
+def test_group_tasks_by_status(db_session , test_user):
+    create_task(
+        db_session,
+        TaskCreate(
+            title = "Task 1",
+            status = "todo",
+            priority = "high"
+        ),
+        user_id = test_user.id
+    )
+    create_task(
+            db_session,
+            TaskCreate(
+                title = "Task 2",
+                status = "todo",
+                priority = "medium"
+            ),
+            user_id = test_user.id
+        )
+    create_task(
+            db_session,
+            TaskCreate(
+                title = "Task 3",
+                status = "in_progress",
+                priority = "low"
+            ),
+            user_id = test_user.id
+        )
+    create_task(
+        db_session,
+        TaskCreate(
+            title = "Task 4",
+            status = "done",
+            priority = "high"
+        ),
+        user_id = test_user.id
+    )
+
+    result = group_tasks_by_status(db_session , user_id = test_user.id)
+
+    assert result == {
+        "todo" : 2,
+        "in_progress" : 1,
+        "done" : 1
+    }
+
+def test_group_tasks_by_priority(db_session , test_user):
+    create_task(
+        db_session,
+        TaskCreate(
+            title = "Task 1",
+            status = "todo",
+            priority = "high"
+
+        ),
+        user_id = test_user.id
+    )
+    create_task(
+                db_session,
+                TaskCreate(
+                    title = "Task 2",
+                    status = "todo",
+                    priority = "medium"
+                ),
+                user_id = test_user.id
+            )
     
+    create_task(
+                db_session,
+                TaskCreate(
+                    title = "Task 3",
+                    status = "in_progress",
+                    priority = "low"
+                ),
+                user_id = test_user.id
+            )
+    
+    create_task(
+            db_session,
+            TaskCreate(
+                title = "Task 4",
+                status = "done",
+                priority = "high"
+            ),
+            user_id = test_user.id
+        )
+
+    result = group_tasks_by_priority(db_session , user_id = test_user.id)
+    assert result == {
+        "high": 2,
+        "medium": 1,
+        "low" : 1
+    }
+
+def test_count_overdue_tasks(db_session , test_user):
+    create_task(
+        db_session,
+        TaskCreate(
+            title = "Task 1",
+            due_date = yesterday,
+            status = "todo"
+    ),
+    user_id = test_user.id
+    )
+    create_task(
+            db_session,
+            TaskCreate(
+                title = "Task 2",
+                due_date = yesterday,
+                status = "done"
+        ),
+        user_id = test_user.id
+        )
+    create_task(
+            db_session,
+            TaskCreate(
+                title = "Task 3",
+                due_date = today,
+                status = "todo"
+        ),
+        user_id = test_user.id
+        )
+    create_task(
+            db_session,
+            TaskCreate(
+                title = "Task 4",
+                due_date = tomorrow,
+                status = "in_progress"
+        ),
+        user_id = test_user.id
+        )
+    create_task(
+            db_session,
+            TaskCreate(
+                title = "Task 5",
+                due_date = None,
+                status = "todo"
+        ),
+        user_id = test_user.id
+        )
+
+    result = count_overdue_tasks(db_session , user_id = test_user.id)
+
+    assert result == 1

@@ -121,3 +121,75 @@ def get_user_by_id(
     return db.get(User , user_id)
 
     
+def count_users_tasks(
+        db : Session,
+        user_id : int,
+) -> int:
+    stmt = select(func.count(Task.id)).where(Task.user_id == user_id)
+
+    result = db.scalar(stmt)
+    return result
+
+def count_tasks_by_status(
+        db : Session,
+        user_id : int,
+        status : str
+)-> int:
+    stmt = select(func.count(Task.id)).where(
+        Task.user_id == user_id,
+        Task.status == status
+    )
+
+    result = db.scalar(stmt)
+    return result
+
+def group_tasks_by_status(
+        db : Session,
+        user_id : int,
+) -> dict[str , int]:
+    stmt = select(
+        Task.status,
+        func.count(Task.id)
+        ).where(
+            Task.user_id == user_id
+            ).group_by(
+                Task.status
+            )
+
+    result = db.execute(stmt).all()
+    return dict(result)
+
+def group_tasks_by_priority(
+        db : Session,
+        user_id : int
+) -> dict[str , int]:
+    stmt = select(
+        Task.priority,
+        func.count(Task.id)
+    ).where(
+        Task.user_id == user_id
+    ).group_by(
+        Task.priority
+    )
+
+    result = db.execute(stmt).all()
+    return dict(result)
+
+def count_overdue_tasks(
+        db : Session,
+        user_id : int
+) -> int:
+    today = date.today()
+
+    stmt = select(
+        func.count(Task.id)
+    ).where(
+        Task.user_id == user_id,
+        Task.due_date.is_not(None),
+        Task.due_date < today,
+        Task.status != "done"
+
+    )
+
+    result = db.scalar(stmt)
+    return result

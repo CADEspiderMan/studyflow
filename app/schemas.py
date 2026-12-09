@@ -19,6 +19,7 @@ class TaskCreate(BaseModel):
         default = None,
         max_length = 500,
     )
+    status : Literal["todo" , "in_progress" , "done"] = "todo"
 
     priority : Literal["low" , "medium" , "high"] = "medium"
 
@@ -105,3 +106,14 @@ class TokenResponse(BaseModel):
     access_token :str
     token_type : str = "bearer"
 
+class TaskStats(BaseModel):
+    total : int
+    todo : int
+    in_progress : int
+    done : int
+    completion_rate : int
+    overdue : int
+    high_priority : int
+    medium_priority : int
+    low_priority : int
+    

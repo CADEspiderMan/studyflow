@@ -1,3 +1,19 @@
+def register_and_login(client, email):
+    payload = {
+        "email": email,
+        "password": "password123"
+    }
+
+    response = client.post("/auth/register", json=payload)
+    assert response.status_code == 201
+
+    response = client.post("/auth/login", json=payload)
+    assert response.status_code == 200
+
+    token = response.json()["access_token"]
+
+    return {"Authorization": f"Bearer {token}"}
+
 def test_get_tasks_pagination(client , auth_headers):
     
     for i in range(1, 4):
@@ -301,3 +317,94 @@ def test_create_task_with_authenticated_user(client , auth_headers):
     assert response.status_code == 201
 
     assert response.json()["user_id"] == register.json()["id"]
+
+def test_task_different_user(client):
+    registerA = client.post(
+        "/auth/register",
+        json = {
+            "email" : "student1@example.com",
+            "password" : "password123"
+
+        }
+    )
+
+    assert registerA.status_code == 201
+
+    loginA = client.post(
+        "/auth/login",
+        json = {
+            "email" : "student1@example.com",
+            "password" : "password123"
+        }
+    )
+    assert loginA.status_code == 200
+
+    tokenA = loginA.json()["access_token"]
+    header_A = {
+         "Authorization" : f"Bearer {tokenA}"
+    }
+    
+    response1 = client.post(
+        "/tasks",
+        headers = header_A,
+        json = {
+            "title" : "Task A1",
+            "status" : "done"
+        }
+    )
+    assert response1.status_code == 201
+
+    response2 = client.post(
+        "/tasks/",
+        headers = header_A,
+       json = {
+            "title" : "Task A2",
+            "status" : "todo"
+        }
+    )
+    assert response2.status_code == 201
+
+    registerB = client.post(
+        "/auth/register",
+        json = {
+            "email" : "userB@example.com",
+            "password" : "password123"
+
+        }
+    )
+    assert registerB.status_code == 201
+    loginB = client.post(
+        "/auth/login",
+        json = {
+            "email" : "userB@example.com",
+            "password" : "password123"
+
+        }
+    )
+    assert loginB.status_code == 200
+    tokenB = loginB.json()["access_token"]
+
+    responseB = client.post(
+        "/tasks",
+        headers = {
+            "Authorization" : f"Bearer {tokenB}"
+        },
+        json = {
+            "title" : "Task B1",
+            "status" : "done"
+        }
+    )
+    assert responseB.status_code == 201
+
+    response = client.get(
+        "/tasks/stats",
+        headers = header_A
+    )
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total"] == 2
+    assert data["done"] == 1
+    assert data["todo"] == 1
+    assert data["completion_rate"] == 50.0

@@ -4,16 +4,19 @@ from app.service import (
     list_tasks_service,
     get_task_service,
     update_task_service,
+    get_task_stats_service,
+    count_overdue_tasks
     ) 
 
 import pytest
 from app.repository import create_task
 from app.exceptions import TaskNotFoundError
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, patch , Mock
 import pytest
 
 from app.service import delete_task_service
+from app import service
 
 def test_create_task_service(db_session , test_user):
     task = TaskCreate(
@@ -215,3 +218,88 @@ def test_create_task_service_rollback_on_error(caplog):
             db.rollback.assert_called_once()
             db.commit.assert_not_called()
             assert "任务创建失败" in caplog.text
+
+def test_get_task_stats_service(monkeypatch):
+    db = MagicMock()
+    user_id = 1
+
+    mock_status = Mock(
+         return_value = {
+              "todo" : 2,
+              "in_progress" : 1,
+              "done" : 1
+         }
+    )
+
+    mock_priority = Mock(
+         return_value = {
+              "high" : 2,
+              "medium" : 1,
+              "low" : 1
+         }
+    )
+
+    mock_overdue = Mock(
+         return_value = 1
+    )
+
+    monkeypatch.setattr(
+         service,
+         "group_tasks_by_status",
+         mock_status
+    )
+
+    monkeypatch.setattr(
+         service,
+         "group_tasks_by_priority",
+        mock_priority
+    )
+
+    monkeypatch.setattr(
+         service,
+         "count_overdue_tasks",
+        mock_overdue
+    )
+
+    result = service.get_task_stats_service(db , user_id)
+
+    assert result.total == 4
+    assert result.todo == 2
+    assert result.in_progress == 1
+    assert result.done == 1
+    assert result.completion_rate == 25.0
+    assert result.overdue == 1
+    assert result.high_priority == 2
+    assert result.medium_priority == 1
+    assert result.low_priority == 1
+
+    mock_status.assert_called_once_with(db, user_id)
+    mock_priority.assert_called_once_with(db, user_id)
+    mock_overdue.assert_called_once_with(db, user_id)
+    
+
+def test_get_task_stats_empty(monkeypatch):
+    db = MagicMock()
+    user_id = 1
+
+    monkeypatch.setattr(
+        service, "group_tasks_by_status",
+        Mock(return_value={})
+    )
+
+    monkeypatch.setattr(
+        service, "group_tasks_by_priority",
+        Mock(return_value={})
+    )
+
+    monkeypatch.setattr(
+        service, "count_overdue_tasks",
+        Mock(return_value=0)
+    )
+
+    result = service.get_task_stats_service(db, user_id)
+
+    assert result.total == 0
+    assert result.completion_rate == 0.0
+    assert result.done == 0
+    assert result.overdue == 0

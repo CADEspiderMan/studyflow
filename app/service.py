@@ -9,6 +9,7 @@ from app.schemas import (
     UserCreate,
     LoginRequest,
     TokenResponse,
+    TaskStats
 )
 from app.security import verify_password, create_access_token , hash_password
 from app.repository import(
@@ -19,7 +20,10 @@ from app.repository import(
     update_task,
     delete_task,
     get_user_by_email,
-    create_user
+    create_user,
+    group_tasks_by_priority,
+    group_tasks_by_status,
+    count_overdue_tasks
 )
 from datetime import date
 from app.exceptions import (
@@ -216,4 +220,40 @@ def login_user_service(
     )
 
 
+def get_task_stats_service(
+        db : Session,
+        user_id : int
+) -> TaskStats:
+    status_stats = group_tasks_by_status(db , user_id)
+
+    priority_stats = group_tasks_by_priority(db , user_id)
+
+    overdue = count_overdue_tasks(db , user_id)
+
+    todo = status_stats.get("todo" , 0)
+    in_progress = status_stats.get("in_progress" , 0)
+    done = status_stats.get("done" , 0)
+
+    total = sum(status_stats.values())
+
+    high = priority_stats.get("high" , 0)
+    medium = priority_stats.get("medium" , 0)
+    low = priority_stats.get("low" , 0)
+
+    completion_rate = (
+        round(done / total * 100 , 2)
+        if total > 0 else 0.0
+    )
+
+    return TaskStats(
+        total = total,
+        todo = todo,
+        in_progress = in_progress,
+        done = done,
+        low_priority = low,
+        medium_priority = medium,
+        high_priority = high,
+        overdue = overdue,
+        completion_rate = completion_rate 
+    )
 
