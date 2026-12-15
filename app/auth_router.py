@@ -5,7 +5,7 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import User
 from app.schemas import LoginRequest, TokenResponse, UserCreate, UserOut
-from app.service import login_user_service, register_user_service
+from app.services.service import login_user_service, register_user_service
 
 router = APIRouter(
     prefix="/auth",

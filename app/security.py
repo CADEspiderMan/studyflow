@@ -2,7 +2,7 @@ from pwdlib import PasswordHash
 from datetime import datetime , timedelta , timezone
 from dotenv import load_dotenv
 from jwt.exceptions import InvalidTokenError
-from app.config import settings
+from app.core.config import settings
 import os
 import jwt
 
@@ -47,7 +47,7 @@ def decode_access_token(token : str) -> int:
         payload = jwt.decode(
             token,
             JWT_SECRET_KEY,
-            algorithms = ["HS256"],
+            algorithms = JWT_ALGORITHM,
             options = {"require" : ["sub" , "exp"]},
         )
 

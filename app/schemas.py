@@ -111,7 +111,7 @@ class TaskStats(BaseModel):
     todo : int
     in_progress : int
     done : int
-    completion_rate : int
+    completion_rate : float
     overdue : int
     high_priority : int
     medium_priority : int

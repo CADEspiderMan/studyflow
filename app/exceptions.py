@@ -15,3 +15,22 @@ class InvalidCredentialsError(Exception):
 
 class InactiveUserError(Exception):
     """账号已停用。"""
+
+class AIError(Exception):
+    pass
+
+
+class AIConfigError(AIError):
+    pass
+
+
+class AITimeoutError(AIError):
+    pass
+
+
+class AIRequestError(AIError):
+    pass
+
+
+class AIResponseError(AIError):
+    pass

@@ -9,7 +9,7 @@ from app.dependencies import get_current_user
 from app.database import get_db
 from app.models import Task, User
 from app.schemas import TaskCreate, TaskOut, TaskPage, TaskUpdate , TaskStats
-from app.service import (
+from app.services.service import (
     create_task_service, 
     list_tasks_service, 
     get_task_service, 
