@@ -2,7 +2,7 @@ from pathlib import Path
 
 from sqlalchemy.engine import make_url
 
-from app.config import Settings, settings
+from app.core.config import Settings, settings
 
 
 def test_database_url_loaded(monkeypatch):

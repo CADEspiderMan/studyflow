@@ -1,6 +1,6 @@
 from app.security import decode_access_token
 from app.repository import get_user_by_email
-from app.service import create_access_token
+from app.services.service import create_access_token
 
 def test_register_success(client):
     response = client.post(

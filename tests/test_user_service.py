@@ -1,4 +1,4 @@
-from app.service import register_user_service  , login_user_service
+from app.services.service import register_user_service  , login_user_service
 from app.security import verify_password , hash_password , decode_access_token
 from unittest.mock import MagicMock, patch
 from app.schemas import UserCreate , LoginRequest
@@ -45,8 +45,8 @@ def test_register_user_rollback_on_error():
         password="password123",
     )
 
-    with patch("app.service.get_user_by_email") as mock_get:
-        with patch("app.service.create_user") as mock_create:
+    with patch("app.services.service.get_user_by_email") as mock_get:
+        with patch("app.services.service.create_user") as mock_create:
 
             mock_get.return_value = None
 

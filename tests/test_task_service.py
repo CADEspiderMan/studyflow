@@ -1,5 +1,5 @@
 from app.schemas import TaskCreate , TaskUpdate
-from app.service import (
+from app.services.service import (
     create_task_service,
     list_tasks_service,
     get_task_service,
@@ -15,8 +15,8 @@ from app.exceptions import TaskNotFoundError
 from unittest.mock import MagicMock, patch , Mock
 import pytest
 
-from app.service import delete_task_service
-from app import service
+from app.services.service import delete_task_service
+from app.services import service
 
 def test_create_task_service(db_session , test_user):
     task = TaskCreate(
@@ -182,8 +182,8 @@ def test_update_full(db_session , test_user):
 def test_delete_task_service_rollback_on_error():
     db = MagicMock()
 
-    with patch("app.service.get_task_by_id") as mock_get:
-        with patch("app.service.delete_task") as mock_delete:
+    with patch("app.services.service.get_task_by_id") as mock_get:
+        with patch("app.services.service.delete_task") as mock_delete:
 
             mock_get.return_value = MagicMock()
 
@@ -205,7 +205,7 @@ def test_delete_task_service_rollback_on_error():
 def test_create_task_service_rollback_on_error(caplog):
     db = MagicMock()
 
-    with patch("app.service.create_task") as mock_create:
+    with patch("app.services.service.create_task") as mock_create:
             mock_create.side_effect = RuntimeError("模拟数据库错误")
 
             with pytest.raises(RuntimeError):
