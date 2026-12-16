@@ -16,7 +16,8 @@ def test_chat_success():
                     {
                         "message": {
                             "content": "模拟学习计划"
-                        }
+                        },
+                        "finish_reason" : "stop"
                     }
                 ]
             }

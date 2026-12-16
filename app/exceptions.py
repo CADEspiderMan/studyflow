@@ -16,21 +16,27 @@ class InvalidCredentialsError(Exception):
 class InactiveUserError(Exception):
     """账号已停用。"""
 
-class AIError(Exception):
+class AIError(Exception):                
     pass
 
 
-class AIConfigError(AIError):
+class AIConfigError(AIError):       #       模型配置不合法
     pass
 
 
-class AITimeoutError(AIError):
+class AITimeoutError(AIError):      #   	网络请求超时 
     pass
 
 
-class AIRequestError(AIError):
+class AIRequestError(AIError):      #   	网络通信或HTTP状态异常
     pass
 
 
-class AIResponseError(AIError):
+class AIResponseError(AIError):     #		模型响应格式异常
+    pass
+
+class AIValidationError(AIError):   #	    用户输入的业务参数不合法
+    pass
+
+class AITruncatedError(AIError):
     pass

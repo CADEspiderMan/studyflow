@@ -2,6 +2,7 @@ import asyncio
 
 from app.clients.ai_client import AIClient
 from app.core.config import settings
+from app.services.ai_service import AIService
 
 
 async def main():
@@ -11,12 +12,16 @@ async def main():
         model=settings.ai_model
     )
 
-    result = await ai_client.chat(
-        system_prompt="你是一名专业的学习分析师",
-        user_prompt="我今天学习了Python大模型API接入，请总结我的学习成果"
-    )
+    ai_service = AIService(ai_client)
 
-    print(result)
+    plan = await ai_service.generate_study_plan(
+        goal = "Python AI 应用开发",
+        current_level = "掌握Python、FastAPI、SQL和大模型API的接入",
+        daily_hours= 2,
+        days = 7
+    )
+    
+    print(plan)
 
 
 if __name__ == "__main__":

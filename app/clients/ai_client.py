@@ -19,7 +19,8 @@ class AIClient:
     async def chat(
             self,
             system_prompt : str,
-            user_prompt : str
+            user_prompt : str,
+            max_tokens : int = 500
     ) -> str:
         
         headers = {
@@ -41,7 +42,7 @@ class AIClient:
                 }
             ],
             "thinking" : {"type" : "disabled"},
-            "max_tokens" : 500
+            "max_tokens" : max_tokens
         }
         try:
             async with httpx.AsyncClient(
@@ -67,12 +68,17 @@ class AIClient:
 
         try:
             result = response.json()
-                             
-            content = result["choices"][0]["message"]["content"]
+
+            choice = result["choices"][0]
+            content = choice["message"]["content"]
+            finish_reason = choice["finish_reason"]
 
         except (ValueError , KeyError , IndexError , TypeError) as e:
              raise AIResponseError("AI响应数据格式异常") from e
 
+        if finish_reason == "length":
+             raise AITruncatedError("AI生成的内容被截断")
+        
         if not isinstance(content , str) or not content.strip():
              raise AIResponseError("AI 返回的文本无效")
 
