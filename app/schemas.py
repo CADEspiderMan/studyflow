@@ -6,7 +6,6 @@ from pydantic import (
     ConfigDict,
     field_validator,
     EmailStr,
-    Field
 )
 
 class TaskCreate(BaseModel):
@@ -116,4 +115,31 @@ class TaskStats(BaseModel):
     high_priority : int
     medium_priority : int
     low_priority : int
-    
+
+class StudyPlanRequest(BaseModel):
+    goal : str = Field(
+        min_length = 1,
+        max_length = 200
+    )
+
+    current_level : str = Field(
+        min_length = 1,
+        max_length = 500
+    )
+
+    daily_hours : float = Field(
+        gt = 0,
+        le = 12
+    )
+
+    days : int = Field(
+        ge = 1,
+        le = 30
+    )
+
+class StudyPlanResponse(BaseModel):
+    plan : str
+
+class StudyReportResponse(BaseModel):
+    report : str
+

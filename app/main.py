@@ -8,11 +8,21 @@ from app.exceptions import InvalidCredentialsError, TaskNotFoundError, UserAlrea
 from app.logging_config import setup_logging
 from app.router import router as task_router
 
+from app.ai_router import router as ai_router
+from app.exceptions import AIError
+from app.exception_handlers import ai_exception_handler
 
 setup_logging()
 logger = logging.getLogger(__name__)
 app = FastAPI()
+
 app.include_router(auth_router)
+app.include_router(ai_router)
+app.add_exception_handler(
+    AIError,
+    ai_exception_handler
+)
+
 
 @app.exception_handler(TaskNotFoundError)
 async def task_not_found_handler(
