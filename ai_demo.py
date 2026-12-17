@@ -1,8 +1,10 @@
 import asyncio
+import json
 
 from app.clients.ai_client import AIClient
 from app.core.config import settings
 from app.services.ai_service import AIService
+from app.database import SessionLocal
 
 
 async def main():
@@ -14,15 +16,49 @@ async def main():
 
     ai_service = AIService(ai_client)
 
-    plan = await ai_service.generate_study_plan(
-        goal = "Python AI 应用开发",
-        current_level = "掌握Python、FastAPI、SQL和大模型API的接入",
-        daily_hours= 2,
-        days = 7
-    )
-    
-    print(plan)
+    with SessionLocal() as db:
+        user_id = 1
+
+        summary = ai_service.build_study_summary(
+            db=db,
+            user_id=user_id
+        )
+
+        print("学习统计数据：")
+
+        print(json.dumps(
+            summary,
+            ensure_ascii=False,
+            indent=2
+        ))
+
+        report = await ai_service.generate_study_report(
+            db=db,
+            user_id=user_id
+        )
+
+        print("\nAI学习分析报告：")
+        print(report)
 
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+
+# AIService
+#     ↓
+# Repository 查询指定用户数据
+#     ↓
+# Python 整理数据并计算完成率
+#     ↓
+# json.dumps() 序列化
+#     ↓
+# 构建 System Prompt 和 User Prompt
+#     ↓
+# AIClient 发送异步 HTTP 请求
+#     ↓
+# DeepSeek 生成分析报告
+#     ↓
+# AIClient 解析并校验响应
+#     ↓
+# AIService 返回报告
