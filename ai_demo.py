@@ -5,7 +5,7 @@ from app.clients.ai_client import AIClient
 from app.core.config import settings
 from app.services.ai_service import AIService
 from app.database import SessionLocal
-
+from app.schemas import StudyPlanTask
 
 async def main():
     ai_client = AIClient(
@@ -16,6 +16,23 @@ async def main():
 
     ai_service = AIService(ai_client)
 
+    content = """
+      {
+        "day": 1,
+        "title": "学习FastAPI",
+        "description": "完成接口开发",
+        "estimated_minutes": 90,
+        "priority": "high"
+        }  
+    """
+
+    data = json.loads(content)
+
+    task = StudyPlanTask.model_validate(data)
+
+    print(task.title)
+
+    print(task.model_dump())
     with SessionLocal() as db:
         user_id = 1
 
