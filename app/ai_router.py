@@ -3,12 +3,16 @@ from fastapi import APIRouter, Depends
 from app.schemas import (
     StudyPlanRequest,
     StudyPlanResponse,
-    StudyReportResponse
+    StudyReportResponse,
+    ImportStudyPlanRequest,
+    ImportStudyPlanResponse
+
 )
 from sqlalchemy.orm import Session
 from app.schemas import StructuredStudyPlan
 from app.database import get_db
 from app.services.ai_service import AIService
+from app.services.service import import_study_plan_service
 from app.dependencies import get_ai_service
 from app.models import User
 from app.dependencies import get_current_user
@@ -74,3 +78,21 @@ async def generate_structured_study_plan(
     )
 
     return plan
+
+@router.post(
+    "/import-study-plan",
+    response_model = ImportStudyPlanResponse,
+    status_code = 201
+)
+def import_study_plan(
+    data : ImportStudyPlanRequest,
+    current_user : User = Depends(get_current_user),
+    db : Session = Depends(get_db)
+):
+
+    return import_study_plan_service(
+        db = db,
+        data = data,
+        user_id = current_user.id
+        )
+

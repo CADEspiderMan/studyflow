@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-
+from app.exceptions import AIValidationError
 from app.models import Task , User
 from app.schemas import (
     TaskCreate,
@@ -9,7 +9,9 @@ from app.schemas import (
     UserCreate,
     LoginRequest,
     TokenResponse,
-    TaskStats
+    TaskStats,
+    ImportStudyPlanRequest,
+    ImportStudyPlanResponse
 )
 from app.security import verify_password, create_access_token , hash_password
 from app.repository import(
@@ -25,7 +27,7 @@ from app.repository import(
     group_tasks_by_status,
     count_overdue_tasks
 )
-from datetime import date
+from datetime import date , timedelta
 from app.exceptions import (
     TaskNotFoundError,
     UserAlreadyExistsError,
@@ -74,31 +76,40 @@ def list_tasks_service(
         priority : str | None = None,
         due_date : date | None = None,
 ) -> TaskPage:
-    tasks = list_tasks(
-        db,
-        user_id = user_id,
-        skip = skip,
-        limit=limit,
-        status=status,
-        priority=priority,
-        due_date=due_date
-    )
+    try:
+        tasks = list_tasks(
+            db,
+            user_id = user_id,
+            skip = skip,
+            limit=limit,
+            status=status,
+            priority=priority,
+            due_date=due_date
+        )
 
-    total = count_tasks(
-        db,
-        user_id=user_id,
-        status=status,
-        priority=priority,
-        due_date=due_date,
-    )
+        total = count_tasks(
+            db,
+            user_id=user_id,
+            status=status,
+            priority=priority,
+            due_date=due_date,
+        )
 
-    return TaskPage(
-        items=tasks,
-        total=total,
-        skip=skip,
-        limit=limit
-    )
+        return TaskPage(
+            items=tasks,
+            total=total,
+            skip=skip,
+            limit=limit
+        )
+    except Exception:
+        db.rollback()
 
+        logger.exception(
+            "学习计划导入失败, user_id=%s",
+            user_id
+        )
+
+        raise
 def get_task_service(
         db : Session,
         task_id : int,
@@ -257,3 +268,82 @@ def get_task_stats_service(
         completion_rate = completion_rate 
     )
 
+def import_study_plan_service(
+        db :Session,
+        data : ImportStudyPlanRequest,
+        user_id : int
+) -> ImportStudyPlanResponse:
+
+    task_ids =[]
+
+    plan = data.plan
+
+    if not plan.goal.strip():
+        raise AIValidationError("学习目标不能为空")
+
+    if len(plan.tasks) > 150:
+        raise AIValidationError("单次导入任务数量不能超过150项")
+
+    expected_days = set(range(1 , plan.days + 1))
+
+    actual_days = {
+        item.day
+        for item in plan.tasks
+    }
+
+    if actual_days != expected_days:
+        raise AIValidationError("学习计划日期不完整或超出范围")
+
+    for item in plan.tasks:
+        if not item.title.strip():
+            raise AIValidationError("学习任务标题不能为空")
+
+    try:
+        for item in data.plan.tasks:
+            due_date = data.start_date + timedelta(days = item.day - 1 )
+
+            description = (
+                f"{item.description}\n"
+                f"预计学习时间:{item.estimated_minutes}分钟"
+            )
+
+            task_data = TaskCreate(
+                title = item.title,
+                description = description,
+                priority = item.priority,
+                status = "todo",
+                due_date = due_date
+            )
+
+            task =create_task(
+                db =db,
+                task_data = task_data,
+                user_id = user_id 
+            )
+
+            task_ids.append(task.id)
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+
+        logger.exception(
+        "学习计划导入失败, user_id=%s",
+        user_id
+        )
+
+        raise
+
+    logger.info(
+    "学习计划导入成功, user_id=%s, created_count=%s",
+    user_id,
+    len(task_ids)
+        )
+
+    
+    return ImportStudyPlanResponse(
+        created_count = len(task_ids),
+        task_ids = task_ids,
+        message = "学习计划导入成功"
+    )

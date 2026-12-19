@@ -7,7 +7,6 @@ from pydantic import (
     field_validator,
     EmailStr,
 )
-
 class TaskCreate(BaseModel):
     title: str = Field(
         min_length = 1,
@@ -161,3 +160,15 @@ class StructuredStudyPlan(BaseModel):
     days : int = Field(ge = 1 , le = 30)
 
     tasks : list[StudyPlanTask] = Field(min_length = 1)
+
+class ImportStudyPlanRequest(BaseModel):
+    start_date : date
+
+    plan : StructuredStudyPlan
+
+class ImportStudyPlanResponse(BaseModel):
+    created_count : int
+
+    task_ids : list[int]
+
+    message : str
