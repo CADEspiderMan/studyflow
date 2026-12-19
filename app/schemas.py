@@ -143,3 +143,21 @@ class StudyPlanResponse(BaseModel):
 class StudyReportResponse(BaseModel):
     report : str
 
+class StudyPlanTask(BaseModel):
+
+    day : int = Field(ge = 1 , le = 30)
+
+    title : str = Field(min_length = 1, max_length = 100)
+
+    description : str = Field(min_length = 1 , max_length = 500)
+
+    estimated_minutes : int = Field(ge = 1 , le = 720)
+
+    priority : Literal["low" , "medium" , "high"]
+
+class StructuredStudyPlan(BaseModel):
+    goal : str = Field(min_length = 1, max_length = 200)
+
+    days : int = Field(ge = 1 , le = 30)
+
+    tasks : list[StudyPlanTask] = Field(min_length = 1)

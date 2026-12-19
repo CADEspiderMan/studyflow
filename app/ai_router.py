@@ -6,7 +6,7 @@ from app.schemas import (
     StudyReportResponse
 )
 from sqlalchemy.orm import Session
-
+from app.schemas import StructuredStudyPlan
 from app.database import get_db
 from app.services.ai_service import AIService
 from app.dependencies import get_ai_service
@@ -57,32 +57,20 @@ async def  generate_study_report(
         report = report
     )
 
-# POST /ai/study-report
-#          │
-#          ▼
-#     AI Router
-#          │
-#          ├── get_current_user()
-#          │         └── JWT 身份认证
-#          │
-#          ├── get_db()
-#          │         └── 数据库会话
-#          │
-#          └── get_ai_service()
-#                    │
-#                    ▼
-#               AIService
-#                    │
-#                    ├── current_user.id
-#                    ├── Repository 查询
-#                    ├── 学习任务统计
-#                    └── Prompt 构建
-#                             │
-#                             ▼
-#                         AIClient
-#                             │
-#                             ▼
-#                        DeepSeek API
-#                             │
-#                             ▼
-#                     StudyReportResponse
+@router.post(
+    "/structured-study-plan",
+    response_model = StructuredStudyPlan
+)
+async def generate_structured_study_plan(
+    data : StudyPlanRequest,
+    current_user : User = Depends(get_current_user),
+    ai_service : AIService = Depends(get_ai_service)
+):
+    plan = await ai_service.generate_structed_study_plan(
+        goal = data.goal,
+        current_level = data.current_level,
+        daily_hours = data.daily_hours,
+        days = data.days,
+    )
+
+    return plan

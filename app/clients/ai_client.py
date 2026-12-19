@@ -20,7 +20,8 @@ class AIClient:
             self,
             system_prompt : str,
             user_prompt : str,
-            max_tokens : int = 500
+            max_tokens : int = 500,
+            json_mode : bool = False
     ) -> str:
         
         headers = {
@@ -44,6 +45,11 @@ class AIClient:
             "thinking" : {"type" : "disabled"},
             "max_tokens" : max_tokens
         }
+
+        if json_mode:
+            data["response_format"] = {
+                 "type" : "json_object"
+            }
         try:
             async with httpx.AsyncClient(
                  timeout = 60.0,
