@@ -1,10 +1,13 @@
 # StudyFlow
 
-StudyFlow 是一个基于 FastAPI 和 PostgreSQL
-开发的多用户学习任务管理后端系统。
+StudyFlow 是一个基于 FastAPI、PostgreSQL 和
+DeepSeek API 开发的多用户 AI 学习任务管理后端系统。
 
-项目旨在帮助用户管理学习任务、跟踪学习进度，
-并在后续引入 AI 学习规划与智能学习助手功能。
+支持用户身份认证、学习任务管理、学习数据统计、
+AI 个性化学习计划生成、学习报告分析及结构化计划导入。
+
+项目采用分层架构、依赖注入、统一异常处理和数据库
+事务管理，并使用 pytest 进行自动化测试。
 
 
 ## 技术栈 
@@ -17,35 +20,45 @@ StudyFlow 是一个基于 FastAPI 和 PostgreSQL
 |ORM | SQLAlchemy | 数据库查询与操作 |
 |数据库迁移 | Alembic | 数据库结构版本管理 |
 |数据校验 | Pydantic | 请求与响应数据校验 |
-身份认证 | JWT(PyJWT) | 用户登录与身份验证 |
+| 身份认证 | JWT (PyJWT) | 用户登录与身份验证 |
 |密码哈希 | Argon2 | 用户密码安全存储 |
 |自动化测试 | pytest、HTTPX | 接口与业务逻辑测试 |
 |配置管理 | Pydantic Settings | 环境变量统一管理 |
 |日志管理 | Python Logging | 业务日志与异常记录 |
 |版本管理 | Git、GitHub | 代码版本管理 |
 |容器化 | Docker、Docker Compose | 部署配置已完成，实际运行待验证 |
+| 大模型接入 | DeepSeek API | 学习规划与报告生成 |
+| 异步 HTTP 请求 | HTTPX | 大模型服务调用 |
+| 提示词工程 | Prompt Engineering | 控制模型输出内容与格式 |
+| 结构化输出 | JSON + Pydantic | AI 响应解析与数据校验 |
 
 
 ## 项目目录结构
 
 ```text
 studyflow/
-├──  app/
-│ ├── main.py          # 应用入口
-│ ├── config.py        # 配置管理
-│ ├── database.py      # 数据库连接
-│ ├── models.py        # ORM模型
-| ├── schemas.py       # 数据校验
-| ├── router.py        # 任务接口
-| ├── auth_router.py   # 用户认证接口
-| ├── service.py       # 业务逻辑
-| ├── repository.py    # 数据访问
-| ├── security.py      # 密码哈希与JWT
-| ├── dependencies.py  # 认证依赖
-| └── logging_config.py# 日志配置
-|
-├── tests/               # 自动化测试
-├── alembic/             # 数据库迁移
+├── app/
+│   ├── clients/
+│   │   └── ai_client.py
+│   ├── core/
+│   │   └── config.py
+│   ├── services/
+│   │   ├── ai_service.py
+│   │   └── service.py
+│   ├── main.py
+│   ├── database.py
+│   ├── models.py
+│   ├── schemas.py
+│   ├── router.py
+│   ├── auth_router.py
+│   ├── ai_router.py
+│   ├── repository.py
+│   ├── security.py
+│   ├── dependencies.py
+│   ├── exception_handlers.py
+│   └── logging_config.py
+├── tests/
+├── alembic/
 ├── alembic.ini
 ├── requirements.txt
 ├── requirements-prod.txt
@@ -64,12 +77,19 @@ studyflow/
 本项目采用分层架构，将接口处理、业务逻辑与
 数据库操作分离，提高代码的可维护性与可测试性。
 
+
 ```mermaid
 flowchart TD
-    A[客户端] --> B[Router：请求处理]
-    B --> C[Service：业务逻辑与事务管理]
-    C --> D[Repository：数据库访问]
-    D --> E[(PostgreSQL)]
+    A[客户端] --> B[FastAPI Router]
+    B --> C[Service]
+    B --> D[AIService]
+    C --> E[Repository]
+    D --> E
+    D --> F[AIClient]
+    E --> G[(PostgreSQL)]
+    F --> H[DeepSeek API]
+```
+
 ```
 
 
@@ -88,19 +108,54 @@ flowchart TD
 - 配置管理：使用 Pydantic Settings 集中管理环境配置。
 - 日志管理：记录业务运行状态与异常信息。
 
+### AI 学习助手
+
+- AI 学习计划：根据用户的学习目标、当前水平、
+  每日学习时间及计划周期生成个性化学习计划。
+- 学习数据分析：统计任务完成率、任务状态及逾期情况，
+  基于真实学习数据生成分析报告。
+- 结构化输出：通过 JSON 解析、Pydantic 校验
+  和业务规则校验处理大模型响应。
+- 学习计划导入：支持用户确认并批量导入学习任务，
+  使用事务管理保证批量操作的一致性。
+- AI 异常处理：统一处理请求超时、响应异常、
+  内容截断等情况。
+
+
+## AI 学习管理业务闭环
+
+```mermaid
+flowchart TD
+    A[用户提出学习目标] --> B[DeepSeek 生成学习计划]
+    B --> C[JSON 解析与 Pydantic 校验]
+    C --> D[业务规则校验]
+    D --> E[用户确认或修改计划]
+    E --> F[批量导入 PostgreSQL]
+    F --> G[执行学习任务]
+    G --> H[统计学习进度]
+    H --> I[AI 生成学习分析报告]
+    I --> J[调整下一阶段学习目标]
+    J --> A
+```
+
 
 ## API接口文档
 
 | 方法 | 接口 | 功能 | 认证|
 | --- | --- | --- | --- |
-|POST| /auth/register |	用户注册 | 否
-|POST| /auth/login | 用户登录 | 否
-|GET| /auth/me | 获取当前用户 | 是
-|POST| /tasks/ | 创建任务 | 是
-|GET| /tasks/ | 查询任务列表 | 是
-|GET| /tasks/{task_id} | 查询单个任务 | 是 
-|PATCH| /tasks/{task_id} | 部分更新任务 | 是
-|DELETE| /tasks/{task_id} | 删除任务 | 是
+|POST| /auth/register |	用户注册 | 否 |
+|POST| /auth/login | 用户登录 | 否 |
+|GET| /auth/me | 获取当前用户 | 是 |
+|POST| /tasks/ | 创建任务 | 是 |
+|GET| /tasks/ | 查询任务列表 | 是 |
+|GET| /tasks/{task_id} | 查询单个任务 | 是 |
+|PATCH| /tasks/{task_id} | 部分更新任务 | 是 |
+|DELETE| /tasks/{task_id} | 删除任务 | 是 |
+|POST	| /ai/study-plan | 生成文本学习计划 | 是 |
+|POST | /ai/study-report | 生成学习分析报告 | 是 |
+|POST	| /ai/structured-study-plan	| 生成结构化学习计划 | 是 |
+|POST | /ai/import-study-plan | 批量导入学习计划 | 是 |
+
 
 ## 任务列表筛选参数
 |参数 | 类型 | 用途|
@@ -162,6 +217,14 @@ Copy-Item .env.example .env
 
 修改 .env 中的数据库连接地址和 JWT 密钥，并提前在 PostgreSQL 中创建对应的数据库和用户
 
+如需使用 AI 学习助手功能，还需配置：
+
+- AI_API_KEY：大模型 API 密钥
+- AI_BASE_URL：大模型服务地址
+- AI_MODEL：使用的模型名称
+
+真实密钥仅保存在本地环境变量文件中，
+禁止提交至 GitHub。
 
 ## 执行数据库迁移
 
@@ -201,24 +264,24 @@ python -m uvicorn app.main:app --reload
 python -m pytest tests/ -v
 ```
 
-最近一次已确认的测试结果：100 passed。
+最近一次已确认的测试结果：110 passed。
+
 
 
 ## 开发路线
 
+- [x] 用户注册、登录与 JWT 身份认证
 - [x] 学习任务 CRUD
-- [x] 分页与多条件筛选
-- [x] 用户注册与登录
-- [x] JWT 身份认证
-- [x] 多用户数据隔离
-- [x] 全局异常处理与事务管理
-- [x] 统一配置与日志管理
+- [x] 分层架构与权限隔离
+- [x] 全局异常处理
 - [x] 自动化测试
+- [x] AI 大模型 API 接入
+- [x] 学习任务统计与数据分析
+- [x] AI 学习计划与报告生成
+- [x] AI 结构化输出与业务校验
+- [x] 学习计划批量导入
 - [x] Docker 部署配置
 - [ ] Docker 实际部署验证
-- [ ] 学习任务统计与数据分析
-- [ ] AI 大模型 API 接入
-- [ ] AI 智能学习计划生成
-- [ ] AI 学习助手
+- [ ] Embedding 与向量检索
 - [ ] RAG 知识库
 - [ ] Agent 智能任务规划
