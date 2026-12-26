@@ -15,26 +15,33 @@ from sqlalchemy import create_engine, pool
 
 from app.models import Base
 
+import os
+
 target_metadata = Base.metadata
 def get_database_url() -> str:
     options = context.get_x_argument(as_dictionary=True)
     environment = options.get("env", "dev")
 
-    if environment not in ("dev", "test"):
-        raise ValueError("只允许 dev 或 test 环境")
+    if environment not in ("dev", "test", "docker"):
+        raise ValueError("数据库环境不合法")
 
-    root = Path(__file__).resolve().parent.parent
+    if environment == "docker":
+        database_url = os.getenv("DATABASE_URL")
+    else:
+        root = Path(__file__).resolve().parent.parent
 
-    env_file = (
-        root / ".env.test"
-        if environment == "test"
-        else root / ".env"
-    )
+        env_file = (
+            root / ".env.test"
+            if environment == "test"
+            else root / ".env"
+        )
 
-    database_url = dotenv_values(env_file).get("DATABASE_URL")
+        database_url = dotenv_values(env_file).get(
+            "DATABASE_URL"
+        )
 
     if not database_url:
-        raise RuntimeError(f"{env_file.name} 缺少 DATABASE_URL")
+        raise RuntimeError("缺少 DATABASE_URL")
 
     parsed_url = make_url(database_url)
 
@@ -45,9 +52,10 @@ def get_database_url() -> str:
     )
 
     if parsed_url.database != expected_database:
-        raise RuntimeError(
-            f"目标数据库名称不符合 {environment} 环境要求"
-        )
+        raise RuntimeError("目标数据库名称不正确")
+
+    if environment == "docker" and parsed_url.host != "db":
+        raise RuntimeError("Docker 数据库地址必须为 db")
 
     return database_url
 

@@ -26,7 +26,7 @@ AI 个性化学习计划生成、学习报告分析及结构化计划导入。
 |配置管理 | Pydantic Settings | 环境变量统一管理 |
 |日志管理 | Python Logging | 业务日志与异常记录 |
 |版本管理 | Git、GitHub | 代码版本管理 |
-|容器化 | Docker、Docker Compose | 部署配置已完成，实际运行待验证 |
+| 容器化 | Docker、Docker Compose | 多容器部署、网络通信与数据持久化 |
 | 大模型接入 | DeepSeek API | 学习规划与报告生成 |
 | 异步 HTTP 请求 | HTTPX | 大模型服务调用 |
 | 提示词工程 | Prompt Engineering | 控制模型输出内容与格式 |
@@ -88,8 +88,6 @@ flowchart TD
     D --> F[AIClient]
     E --> G[(PostgreSQL)]
     F --> H[DeepSeek API]
-```
-
 ```
 
 
@@ -280,8 +278,8 @@ python -m pytest tests/ -v
 - [x] AI 学习计划与报告生成
 - [x] AI 结构化输出与业务校验
 - [x] 学习计划批量导入
-- [x] Docker 部署配置
-- [ ] Docker 实际部署验证
+- [x] Docker 实际部署验证
+- [x] PostgreSQL Volume 数据持久化验证
 - [ ] Embedding 与向量检索
 - [ ] RAG 知识库
 - [ ] Agent 智能任务规划
