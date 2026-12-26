@@ -2,7 +2,6 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 
 from app.exceptions import (
-    AIError,
     AIConfigError,
     AIValidationError,
     AITimeoutError,
@@ -12,9 +11,9 @@ from app.exceptions import (
 )
 
 async def ai_exception_handler(
-        request : Request,
-        exc : AIError
-):
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
     if isinstance(exc , AIValidationError):
         status_code = 422
         detail = str(exc)
